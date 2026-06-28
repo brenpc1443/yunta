@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { signIn } from "@/auth";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -54,13 +55,21 @@ export default function Login() {
         </div>
 
         {/* Continuar con Google */}
-        <button
-          type="button"
-          className="mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-full border border-black/10 bg-white text-base font-medium text-foreground transition-colors hover:bg-black/[0.03]"
+        <form
+          action={async () => {
+            "use server";
+            await signIn("google", { redirectTo: "/inicio" });
+          }}
+          className="mt-8"
         >
-          <GoogleIcon className="size-5" />
-          Continuar con Google
-        </button>
+          <button
+            type="submit"
+            className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-black/10 bg-white text-base font-medium text-foreground transition-colors hover:bg-black/[0.03]"
+          >
+            <GoogleIcon className="size-5" />
+            Continuar con Google
+          </button>
+        </form>
 
         {/* Divisor */}
         <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
