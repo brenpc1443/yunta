@@ -48,7 +48,7 @@ export default async function Inicio() {
         {/* Encabezado */}
         <header className="flex items-center justify-between">
           <div>
-            <p className="text-sm text-muted-foreground">Hola 👋</p>
+            <p className="text-sm text-muted-foreground">Tu negocio</p>
             <h1 className="text-2xl font-bold text-foreground">
               {business.name}
             </h1>
@@ -112,9 +112,7 @@ export default async function Inicio() {
 
         {pending === 0 && (
           <section className="mt-8 rounded-2xl border border-primary/30 bg-white p-5 text-center">
-            <p className="font-semibold text-foreground">
-              ¡Todo listo! 🎉
-            </p>
+            <p className="font-semibold text-foreground">Todo listo</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Aquí irá el inicio de Yunta (registrar venta, clientes, avisos).
             </p>
