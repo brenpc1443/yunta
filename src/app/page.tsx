@@ -34,7 +34,7 @@ export default function Welcome() {
             width={533}
             height={117}
             priority
-            className="h-16 w-auto"
+            className="h-auto w-1/3"
           />
         </div>
 
