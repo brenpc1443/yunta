@@ -14,13 +14,26 @@ datasource db {
 /// A Business is the paying tenant of Yunta: the shop that sells recurring-need
 /// goods (gas, auto parts, bottled water, etc.). It owns all of its own data.
 model Business {
-  id              String   @id @default(cuid())
-  name            String
-  ownerName       String?
-  phone           String? // contact phone of the shop itself
-  rewardThreshold Int      @default(10) // purchases needed to earn a loyalty reward
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id   String @id @default(cuid())
+  name String
+
+  // Identity: the owner's Google email uniquely identifies the business
+  // (two shops may share a name, but not an email).
+  ownerEmail String  @unique
+  ownerName  String?
+
+  // Set during the guided onboarding checklist (needed before sending reminders).
+  whatsappNumber String?
+
+  // How many days before the expected purchase the reminder fires.
+  reminderLeadDays Int @default(3)
+
+  // Loyalty rewards are opt-in: enabled later, after talking to the business.
+  rewardsEnabled  Boolean @default(false)
+  rewardThreshold Int     @default(10) // only used when rewardsEnabled is true
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // One Business has many of each (multi-tenant isolation through businessId)
   users     User[]
