@@ -29,12 +29,12 @@ export default function Welcome() {
         {/* Logo */}
         <div className="flex justify-center pt-2">
           <Image
-            src="/yunta-logo.png"
+            src="/yunta-logo-transparent.png"
             alt="Yunta"
             width={533}
             height={117}
             priority
-            className="h-12 w-auto"
+            className="h-16 w-auto"
           />
         </div>
 
