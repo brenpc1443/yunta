@@ -1,0 +1,151 @@
+// Yunta — Prisma schema
+// Naming in English. SQLite for local MVP; switch provider to PostgreSQL for production.
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// A Business is the paying tenant of Yunta: the shop that sells recurring-need
+/// goods (gas, auto parts, bottled water, etc.). It owns all of its own data.
+model Business {
+  id              String   @id @default(cuid())
+  name            String
+  ownerName       String?
+  phone           String? // contact phone of the shop itself
+  rewardThreshold Int      @default(10) // purchases needed to earn a loyalty reward
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // One Business has many of each (multi-tenant isolation through businessId)
+  users     User[]
+  customers Customer[]
+  products  Product[]
+  sales     Sale[]
+  reminders Reminder[]
+}
+
+/// A User is a login account that belongs to one Business (shop owner / staff).
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Many Users -> one Business
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+}
+
+/// A Customer is an end client of the Business (the person who buys the gas, etc.).
+/// The phone number is REQUIRED and is the unique identifier within a Business.
+model Customer {
+  id    String  @id @default(cuid())
+  phone String // required — this is how Yunta messages the client
+  name  String? // optional
+
+  // Delivery location (captured from a location the client shares via WhatsApp)
+  latitude  Float?
+  longitude Float?
+  mapsUrl   String?
+
+  // Purchase cadence — filled in by the reminder engine, not by the shop
+  avgCycleDays   Int? // average days between purchases
+  lastPurchaseAt DateTime?
+  nextReminderAt DateTime? // when the next "value heads-up" should fire
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Many Customers -> one Business
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  // One Customer has many Sales and many Reminders
+  sales     Sale[]
+  reminders Reminder[]
+
+  @@unique([businessId, phone]) // phone is unique per business (the customer ID)
+  @@index([businessId])
+  @@index([nextReminderAt]) // the cron queries customers due for a reminder
+}
+
+/// A Product is an item the Business sells (configurable list, e.g. "Balón 10kg").
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+  price     Float? // current reference price (optional)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Many Products -> one Business
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  // One Product has many Sales
+  sales Sale[]
+
+  @@unique([businessId, name]) // no duplicate product names within a business
+  @@index([businessId])
+}
+
+/// A Sale is a single purchase event. Day granularity — the time of day is irrelevant.
+model Sale {
+  id        String   @id @default(cuid())
+  saleDate  DateTime // the DAY of the sale (what matters, not the hour)
+  amount    Float? // price paid (optional)
+  createdAt DateTime @default(now())
+
+  // Each Sale belongs to one Business and one Customer
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  // Product is optional (the shop may not specify which one)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([customerId])
+  @@index([saleDate])
+}
+
+/// A Reminder is the "value heads-up" message Yunta schedules and sends to a
+/// Customer a few days before they are expected to run out and repurchase.
+model Reminder {
+  id           String    @id @default(cuid())
+  scheduledFor DateTime // when the reminder should be sent
+  sentAt       DateTime?
+
+  // Allowed values: SCHEDULED | SENT | FAILED | RESPONDED | SKIPPED
+  status String @default("SCHEDULED")
+
+  // WhatsApp pricing category: SERVICE | UTILITY | MARKETING | AUTHENTICATION
+  whatsappCategory String @default("MARKETING")
+
+  messageText String?
+  createdAt   DateTime @default(now())
+
+  // Each Reminder belongs to one Business and one Customer
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([customerId])
+  @@index([status])
+  @@index([scheduledFor])
+}
