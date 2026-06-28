@@ -1,16 +1,10 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { NotebookPen, Clock, MessageCircleMore, ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-// Marca guardada en la memoria local del dispositivo: indica que la app
-// ya se abrió alguna vez, para no volver a mostrar la bienvenida.
-const ONBOARDED_KEY = "yunta_onboarded";
+import { auth } from "@/auth";
 
 const steps = [
   {
@@ -30,23 +24,11 @@ const steps = [
   },
 ];
 
-export default function Welcome() {
-  const router = useRouter();
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    // Primera vez abriendo la app -> mostrar bienvenida (y marcarla como vista).
-    // Siguientes veces -> ir directo a /inicio (que redirige a /login si no hay sesión).
-    if (localStorage.getItem(ONBOARDED_KEY)) {
-      router.replace("/inicio");
-    } else {
-      localStorage.setItem(ONBOARDED_KEY, "1");
-      setShow(true);
-    }
-  }, [router]);
-
-  // Mientras se decide (o si va a redirigir), no mostramos nada para evitar parpadeo.
-  if (!show) return null;
+export default async function Welcome() {
+  // La bienvenida solo se muestra mientras NO haya sesión.
+  // Si el cliente ya inició sesión, va directo a su inicio.
+  const session = await auth();
+  if (session?.user) redirect("/inicio");
 
   return (
     <main className="flex flex-1 flex-col items-center bg-[#FAF7F2] px-6 py-10">
