@@ -8,17 +8,17 @@ const steps = [
   {
     icon: NotebookPen,
     title: "Registra tus ventas",
-    text: "En segundos, desde tu celular. El número del cliente es su ID.",
+    text: "Tan fácil como tu cuaderno, pero desde tu celular.",
   },
   {
     icon: Clock,
-    title: "Yunta aprende",
-    text: "Detecta cada cuánto vuelve cada cliente, sin que hagas nada.",
+    title: "Yunta conoce a tus clientes",
+    text: "Aprende cuándo y qué suele comprar cada uno, solo.",
   },
   {
     icon: MessageCircleMore,
-    title: "Avisa por WhatsApp",
-    text: "Le escribe en el momento justo, antes de que se le acabe.",
+    title: "Y los trae de vuelta",
+    text: "Les recuerda tu negocio por WhatsApp y los invita a comprarte otra vez.",
   },
 ];
 
@@ -31,10 +31,10 @@ export default function Welcome() {
           <Image
             src="/yunta-logo.png"
             alt="Yunta"
-            width={420}
-            height={170}
+            width={533}
+            height={117}
             priority
-            className="h-14 w-auto"
+            className="h-12 w-auto"
           />
         </div>
 
