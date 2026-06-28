@@ -84,7 +84,7 @@ export default async function Welcome() {
         {/* CTAs */}
         <div className="mt-auto pt-10">
           <Link
-            href="/registro"
+            href="/login?nuevo=1"
             className={cn(
               buttonVariants({ size: "lg" }),
               "h-12 w-full gap-2 rounded-full text-base"

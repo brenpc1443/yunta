@@ -28,7 +28,14 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-export default function Login() {
+export default async function Login({
+  searchParams,
+}: {
+  searchParams: Promise<{ nuevo?: string }>;
+}) {
+  const { nuevo } = await searchParams;
+  const isNew = nuevo === "1";
+
   return (
     <main className="flex flex-1 flex-col items-center bg-[#FAF7F2] px-6 py-10">
       <div className="flex w-full max-w-md flex-1 flex-col">
@@ -47,10 +54,12 @@ export default function Login() {
         {/* Encabezado */}
         <div className="mt-10 text-center">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Hola de nuevo
+            {isNew ? "Crea tu negocio" : "Hola de nuevo"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Entra para ver a tus clientes y registrar tus ventas.
+            {isNew
+              ? "Empieza en segundos con tu cuenta de Google."
+              : "Entra para ver a tus clientes y registrar tus ventas."}
           </p>
         </div>
 
@@ -99,9 +108,11 @@ export default function Login() {
               >
                 Contraseña
               </label>
-              <Link href="#" className="text-xs text-primary hover:underline">
-                ¿La olvidaste?
-              </Link>
+              {!isNew && (
+                <Link href="#" className="text-xs text-primary hover:underline">
+                  ¿La olvidaste?
+                </Link>
+              )}
             </div>
             <Input
               id="password"
@@ -118,16 +129,33 @@ export default function Login() {
               "h-12 w-full rounded-full text-base"
             )}
           >
-            Ingresar
+            {isNew ? "Crear cuenta" : "Ingresar"}
           </button>
         </form>
 
         {/* Pie */}
         <p className="mt-auto pt-8 text-center text-sm text-muted-foreground">
-          ¿No tienes cuenta?{" "}
-          <Link href="/registro" className="font-medium text-primary hover:underline">
-            Crea tu negocio
-          </Link>
+          {isNew ? (
+            <>
+              ¿Ya tienes cuenta?{" "}
+              <Link
+                href="/login"
+                className="font-medium text-primary hover:underline"
+              >
+                Inicia sesión
+              </Link>
+            </>
+          ) : (
+            <>
+              ¿No tienes cuenta?{" "}
+              <Link
+                href="/login?nuevo=1"
+                className="font-medium text-primary hover:underline"
+              >
+                Crea tu negocio
+              </Link>
+            </>
+          )}
         </p>
       </div>
     </main>
