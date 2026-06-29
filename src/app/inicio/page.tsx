@@ -53,7 +53,7 @@ export default async function Inicio() {
       done: salesCount > 0,
       title: "Registra tu primera venta",
       text: "Como tu cuaderno, pero desde el celular.",
-      href: undefined,
+      href: "/ventas/nueva",
     },
     {
       done: Boolean(business.whatsappNumber),
@@ -129,13 +129,13 @@ export default async function Inicio() {
       {/* Barra inferior fija: acción principal (como "Yapear") */}
       <div className="fixed inset-x-0 bottom-0 border-t border-black/5 bg-[#FAF7F2]">
         <div className="mx-auto w-full max-w-md px-4 py-4">
-          <button
-            type="button"
+          <Link
+            href="/ventas/nueva"
             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
           >
             <Plus className="size-5" />
             Registrar venta
-          </button>
+          </Link>
         </div>
       </div>
 
