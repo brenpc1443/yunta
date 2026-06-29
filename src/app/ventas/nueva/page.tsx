@@ -11,8 +11,8 @@ export default async function NuevaVentaPage() {
   if (!business) redirect("/inicio");
 
   const [customers, products] = await Promise.all([
-    getCustomers(business.id),
-    getProducts(business.id),
+    getCustomers(),
+    getProducts(),
   ]);
 
   return (

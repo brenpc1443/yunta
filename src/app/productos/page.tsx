@@ -12,7 +12,7 @@ export default async function ProductosPage() {
   const business = await getCurrentBusiness();
   if (!business) redirect("/inicio");
 
-  const products = await getProducts(business.id);
+  const products = await getProducts();
 
   return (
     <main className="flex flex-1 flex-col bg-[#FAF7F2] px-6 py-8">

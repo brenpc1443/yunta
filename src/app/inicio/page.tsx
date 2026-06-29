@@ -12,8 +12,7 @@ import {
   Plus,
 } from "lucide-react";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import { getCurrentBusiness } from "@/features/negocio/api/business";
+import { getTenantContext } from "@/features/negocio/api/business";
 import { OnboardingModal } from "@/features/negocio/components/onboarding-modal";
 import { ChecklistModal } from "@/features/negocio/components/checklist-modal";
 
@@ -32,14 +31,15 @@ export default async function Inicio() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const business = await getCurrentBusiness();
-  if (!business) {
+  const ctx = await getTenantContext();
+  if (!ctx) {
     return <OnboardingModal userName={session.user.name} />;
   }
+  const { business, db } = ctx;
 
   const [productsCount, salesCount] = await Promise.all([
-    prisma.product.count({ where: { businessId: business.id } }),
-    prisma.sale.count({ where: { businessId: business.id } }),
+    db.product.count({}),
+    db.sale.count({}),
   ]);
 
   const checklist = [
