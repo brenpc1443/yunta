@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { NotebookPen, Clock, MessageCircleMore, ArrowRight } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { auth } from "@/auth";
 
 const steps = [
@@ -62,46 +62,44 @@ export default async function Welcome() {
         {/* Cómo funciona */}
         <div className="mt-10 space-y-3">
           {steps.map(({ icon: Icon, title, text }, i) => (
-            <div
-              key={title}
-              className="flex items-start gap-4 rounded-2xl border border-black/5 bg-white p-4"
-            >
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Icon className="size-5" strokeWidth={2} />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">
-                  <span className="text-brand-orange">{i + 1}.</span> {title}
-                </p>
-                <p className="text-sm leading-snug text-muted-foreground">
-                  {text}
-                </p>
-              </div>
-            </div>
+            <Card key={title} size="sm">
+              <CardContent className="flex items-start gap-4">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Icon className="size-5" strokeWidth={2} />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">
+                    <span className="text-brand-orange">{i + 1}.</span> {title}
+                  </p>
+                  <p className="text-sm leading-snug text-muted-foreground">
+                    {text}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
 
         {/* CTAs */}
         <div className="mt-auto pt-10">
-          <Link
-            href="/login?nuevo=1"
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "h-12 w-full gap-2 rounded-full text-base"
-            )}
+          <Button
+            size="lg"
+            nativeButton={false}
+            render={<Link href="/login?nuevo=1" />}
+            className="h-12 w-full text-base"
           >
             Crear mi negocio
-            <ArrowRight className="size-5" />
-          </Link>
-          <Link
-            href="/login"
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "lg" }),
-              "mt-2 h-12 w-full rounded-full text-base text-muted-foreground"
-            )}
+            <ArrowRight />
+          </Button>
+          <Button
+            variant="ghost"
+            size="lg"
+            nativeButton={false}
+            render={<Link href="/login" />}
+            className="mt-2 h-12 w-full text-base text-muted-foreground"
           >
             Ya tengo cuenta
-          </Link>
+          </Button>
           <p className="mt-6 text-center text-xs text-muted-foreground/70">
             Para gaserías, repuestos, agua y todo negocio de venta recurrente.
           </p>

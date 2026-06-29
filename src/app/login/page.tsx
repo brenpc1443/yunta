@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { signIn } from "@/auth";
 
 function GoogleIcon({ className }: { className?: string }) {
@@ -63,75 +65,72 @@ export default async function Login({
           </p>
         </div>
 
-        {/* Continuar con Google */}
-        <form
-          action={async () => {
-            "use server";
-            await signIn("google", { redirectTo: "/inicio" });
-          }}
-          className="mt-8"
-        >
-          <button
-            type="submit"
-            className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-black/10 bg-white text-base font-medium text-foreground transition-colors hover:bg-black/[0.03]"
-          >
-            <GoogleIcon className="size-5" />
-            Continuar con Google
-          </button>
-        </form>
-
-        {/* Divisor */}
-        <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-black/10" />
-          o con tu correo
-          <span className="h-px flex-1 bg-black/10" />
-        </div>
-
-        {/* Formulario */}
-        <form className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="email" className="text-sm font-medium text-foreground">
-              Correo
-            </label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="tucorreo@ejemplo.com"
-              className="h-11 rounded-lg text-sm"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="password"
-                className="text-sm font-medium text-foreground"
+        {/* Opciones de acceso */}
+        <Card className="mt-8">
+          <CardContent className="space-y-5">
+            {/* Continuar con Google */}
+            <form
+              action={async () => {
+                "use server";
+                await signIn("google", { redirectTo: "/inicio" });
+              }}
+            >
+              <Button
+                type="submit"
+                variant="outline"
+                size="lg"
+                className="h-11 w-full gap-3 text-base"
               >
-                Contraseña
-              </label>
-              {!isNew && (
-                <Link href="#" className="text-xs text-primary hover:underline">
-                  ¿La olvidaste?
-                </Link>
-              )}
-            </div>
-            <Input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              className="h-11 rounded-lg text-sm"
-            />
-          </div>
+                <GoogleIcon className="size-5" />
+                Continuar con Google
+              </Button>
+            </form>
 
-          <button
-            type="button"
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "h-11 w-full rounded-lg text-base"
-            )}
-          >
-            {isNew ? "Crear cuenta" : "Ingresar"}
-          </button>
-        </form>
+            {/* Divisor */}
+            <div className="relative">
+              <Separator />
+              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-card px-2 text-xs text-muted-foreground">
+                o con tu correo
+              </span>
+            </div>
+
+            {/* Formulario */}
+            <form className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Correo</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="tucorreo@ejemplo.com"
+                  className="h-11"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Contraseña</Label>
+                  {!isNew && (
+                    <Link
+                      href="#"
+                      className="text-xs text-primary hover:underline"
+                    >
+                      ¿La olvidaste?
+                    </Link>
+                  )}
+                </div>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="••••••••"
+                  className="h-11"
+                />
+              </div>
+
+              <Button type="button" size="lg" className="h-11 w-full text-base">
+                {isNew ? "Crear cuenta" : "Ingresar"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
         {/* Pie */}
         <p className="mt-auto pt-8 text-center text-sm text-muted-foreground">

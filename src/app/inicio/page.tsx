@@ -12,6 +12,9 @@ import {
   Plus,
 } from "lucide-react";
 import { auth } from "@/auth";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { getTenantContext } from "@/features/negocio/api/business";
 import { getPorAvisarCount } from "@/features/avisos/api/avisos";
 import { OnboardingModal } from "@/features/negocio/components/onboarding-modal";
@@ -74,20 +77,28 @@ export default async function Inicio() {
         <div className="mx-auto w-full max-w-md">
           {/* Barra superior */}
           <header className="flex items-center gap-2">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-              {initial}
-            </div>
-            <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-black/5 bg-white px-4 text-sm text-muted-foreground">
+            <Avatar className="size-10">
+              <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">
+                {initial}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4 text-sm text-muted-foreground ring-1 ring-foreground/10">
               <Search className="size-4 shrink-0" />
               <span className="truncate">Buscar cliente o producto</span>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon"
               aria-label="Avisos"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-black/5 bg-white text-foreground"
+              nativeButton={false}
+              render={<Link href="/avisos" />}
+              className="relative size-10 rounded-full"
             >
-              <Bell className="size-5" />
-            </button>
+              <Bell />
+              {porAvisarCount > 0 && (
+                <span className="absolute right-1 top-1 size-2 rounded-full bg-brand-orange" />
+              )}
+            </Button>
           </header>
 
           {/* Saludo */}
@@ -103,15 +114,15 @@ export default async function Inicio() {
             {tiles.map(({ label, icon: Icon, href }) => {
               const badge = label === "Avisos" ? porAvisarCount : 0;
               const className =
-                "flex flex-col items-center gap-2 rounded-2xl border border-black/5 bg-white p-3 transition-colors hover:border-primary/40";
+                "flex flex-col items-center gap-2 rounded-2xl bg-card p-3 ring-1 ring-foreground/10 transition-colors hover:ring-primary/40";
               const inner = (
                 <>
                   <div className="relative flex size-11 items-center justify-center rounded-2xl bg-brand-orange/10 text-brand-orange">
                     <Icon className="size-5" />
                     {badge > 0 && (
-                      <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-5 text-primary-foreground">
+                      <Badge className="absolute -right-2 -top-2 px-1.5">
                         {badge > 99 ? "99+" : badge}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   <span className="text-center text-xs font-medium text-foreground">
@@ -137,13 +148,15 @@ export default async function Inicio() {
       {/* Barra inferior fija: acción principal (como "Yapear") */}
       <div className="fixed inset-x-0 bottom-0 border-t border-black/5 bg-[#FAF7F2]">
         <div className="mx-auto w-full max-w-md px-4 py-4">
-          <Link
-            href="/ventas/nueva"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          <Button
+            size="lg"
+            nativeButton={false}
+            render={<Link href="/ventas/nueva" />}
+            className="h-12 w-full rounded-full text-base font-semibold"
           >
-            <Plus className="size-5" />
+            <Plus />
             Registrar venta
-          </Link>
+          </Button>
         </div>
       </div>
 

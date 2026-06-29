@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
 import { getCustomers } from "@/features/clientes/api/customers";
 import { getProducts } from "@/features/productos/api/products";
@@ -19,13 +20,15 @@ export default async function NuevaVentaPage() {
     <main className="flex flex-1 flex-col bg-[#FAF7F2] px-4 py-8">
       <div className="mx-auto w-full max-w-md">
         <header className="flex items-center gap-3">
-          <Link
-            href="/inicio"
+          <Button
+            variant="outline"
+            size="icon"
             aria-label="Volver"
-            className="flex size-9 items-center justify-center rounded-full border border-black/5 bg-white text-foreground"
+            nativeButton={false}
+            render={<Link href="/inicio" />}
           >
-            <ArrowLeft className="size-5" />
-          </Link>
+            <ArrowLeft />
+          </Button>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
             Registrar venta
           </h1>

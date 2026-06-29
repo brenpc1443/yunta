@@ -1,8 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { X, CheckCircle2, Circle, ChevronRight } from "lucide-react";
+import { CheckCircle2, Circle, ChevronRight } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 type ChecklistItem = {
@@ -16,49 +23,24 @@ type ChecklistItem = {
 // Se puede cerrar (queda el home detrás) y reaparece al volver, mientras falte algo.
 export function ChecklistModal({ items }: { items: ChecklistItem[] }) {
   const [open, setOpen] = useState(true);
-
-  // Bloquea el scroll del home detrás mientras el modal está abierto.
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
-
-  if (!open) return null;
-
   const pending = items.filter((i) => !i.done).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-foreground/40 p-4">
-      <div className="w-full max-w-md rounded-3xl border border-black/5 bg-white p-5 shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-foreground">
-              Termina de preparar a Yunta
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {pending === 1 ? "Te falta 1 paso." : `Te faltan ${pending} pasos.`}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Cerrar"
-            className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Termina de preparar a Yunta</DialogTitle>
+          <DialogDescription>
+            {pending === 1 ? "Te falta 1 paso." : `Te faltan ${pending} pasos.`}
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="mt-4 space-y-2.5">
+        <div className="space-y-2.5">
           {items.map(({ done, title, text, href }) => {
             const className = cn(
-              "flex items-start gap-3 rounded-2xl border p-3.5",
-              done ? "border-primary/20 bg-primary/5" : "border-black/5",
-              href && "transition-colors hover:border-primary/40"
+              "flex items-start gap-3 rounded-2xl p-3.5 ring-1",
+              done ? "bg-primary/5 ring-primary/20" : "ring-foreground/10",
+              href && "transition-colors hover:ring-primary/40"
             );
             const inner = (
               <>
@@ -101,7 +83,7 @@ export function ChecklistModal({ items }: { items: ChecklistItem[] }) {
             );
           })}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Search, Plus } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { registrarVenta } from "@/features/ventas/actions";
 import { peruPhoneSchema } from "@/lib/validation";
@@ -28,6 +31,7 @@ export function RegistrarVentaForm({
   const [adding, setAdding] = useState(false);
   const [newPhone, setNewPhone] = useState("");
   const [newName, setNewName] = useState("");
+  const [phoneError, setPhoneError] = useState<string>();
 
   // Producto
   const [productId, setProductId] = useState("");
@@ -39,8 +43,7 @@ export function RegistrarVentaForm({
   const [date, setDate] = useState(today);
   const [amount, setAmount] = useState("");
 
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
 
   const filtered = query.trim()
     ? customers.filter(
@@ -53,242 +56,241 @@ export function RegistrarVentaForm({
   function useNewCustomer() {
     const result = peruPhoneSchema.safeParse(newPhone);
     if (!result.success) {
-      setError(result.error.issues[0]?.message ?? "Número inválido.");
+      setPhoneError(result.error.issues[0]?.message ?? "Número inválido.");
       return;
     }
-    setError(null);
+    setPhoneError(undefined);
     setSelected({ phone: result.data, name: newName.trim() || undefined });
     setAdding(false);
   }
 
-  async function submit() {
-    setError(null);
+  function submit() {
     if (!selected) {
-      setError("Elige o agrega un cliente.");
+      toast.error("Elige o agrega un cliente.");
       return;
     }
-    setPending(true);
-    try {
-      await registrarVenta({
-        customerId: selected.id,
-        newCustomer: selected.id
-          ? undefined
-          : { phone: selected.phone, name: selected.name },
-        productId: productId || undefined,
-        newProductName:
-          !productId && addingProduct ? newProductName.trim() : undefined,
-        saleDate: date,
-        amount: amount ? Number(amount.replace(",", ".")) : undefined,
-      });
-      router.push("/inicio");
-    } catch {
-      setPending(false);
-      setError("No se pudo registrar. Intenta de nuevo.");
-    }
+    startTransition(async () => {
+      try {
+        await registrarVenta({
+          customerId: selected.id,
+          newCustomer: selected.id
+            ? undefined
+            : { phone: selected.phone, name: selected.name },
+          productId: productId || undefined,
+          newProductName:
+            !productId && addingProduct ? newProductName.trim() : undefined,
+          saleDate: date,
+          amount: amount ? Number(amount.replace(",", ".")) : undefined,
+        });
+        toast.success("Venta registrada");
+        router.push("/inicio");
+      } catch {
+        toast.error("No se pudo registrar. Intenta de nuevo.");
+      }
+    });
   }
 
-  const labelCls = "text-sm font-medium text-foreground";
-
   return (
-    <div className="space-y-6">
-      {/* Cliente */}
-      <section className="space-y-2">
-        <p className={labelCls}>Cliente</p>
+    <Card>
+      <CardContent className="space-y-6">
+        {/* Cliente */}
+        <section className="space-y-2">
+          <Label>Cliente</Label>
 
-        {selected ? (
-          <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 p-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-foreground">
-                {selected.name || "Sin nombre"}
-              </p>
-              <p className="text-xs text-muted-foreground">{selected.phone}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="shrink-0 text-xs font-medium text-primary"
-            >
-              Cambiar
-            </button>
-          </div>
-        ) : adding ? (
-          <div className="space-y-2">
-            <Input
-              value={newPhone}
-              onChange={(e) =>
-                setNewPhone(e.target.value.replace(/\D/g, "").slice(0, 9))
-              }
-              placeholder="Número de celular (9 dígitos)"
-              inputMode="numeric"
-              maxLength={9}
-              className="h-11 rounded-lg text-sm"
-            />
-            <Input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Nombre (opcional)"
-              className="h-11 rounded-lg text-sm"
-            />
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={useNewCustomer}
-                className={cn(buttonVariants({ size: "sm" }), "h-9 rounded-lg")}
-              >
-                Usar este cliente
-              </button>
-              <button
-                type="button"
-                onClick={() => setAdding(false)}
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="flex h-11 items-center gap-2 rounded-lg border border-black/10 bg-white px-3">
-              <Search className="size-4 shrink-0 text-muted-foreground" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar por nombre o número"
-                className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-              />
-            </div>
-
-            {filtered.length > 0 ? (
-              <div className="max-h-52 space-y-1.5 overflow-y-auto">
-                {filtered.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() =>
-                      setSelected({
-                        id: c.id,
-                        phone: c.phone,
-                        name: c.name ?? undefined,
-                      })
-                    }
-                    className="flex w-full items-center justify-between rounded-lg border border-black/10 bg-white p-3 text-left transition-colors hover:border-primary/40"
-                  >
-                    <span className="truncate text-sm font-medium text-foreground">
-                      {c.name || "Sin nombre"}
-                    </span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {c.phone}
-                    </span>
-                  </button>
-                ))}
+          {selected ? (
+            <div className="flex items-center justify-between rounded-lg bg-primary/5 p-3 ring-1 ring-primary/20">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {selected.name || "Sin nombre"}
+                </p>
+                <p className="text-xs text-muted-foreground">{selected.phone}</p>
               </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No hay clientes que coincidan. Agrega uno nuevo.
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setAdding(true);
-                setError(null);
-              }}
-              className="flex items-center gap-1 text-sm font-medium text-primary"
-            >
-              <Plus className="size-4" />
-              Cliente nuevo
-            </button>
-          </>
-        )}
-      </section>
-
-      {/* Producto */}
-      <section className="space-y-2">
-        <p className={labelCls}>Producto</p>
-        <div className="flex flex-wrap gap-2">
-          {products.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => {
-                setProductId(p.id);
-                setAddingProduct(false);
-              }}
-              className={cn(
-                "rounded-lg border px-3 py-2 text-sm transition-colors",
-                productId === p.id
-                  ? "border-primary bg-primary/10 font-medium text-primary"
-                  : "border-black/10 bg-white text-foreground"
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelected(null)}
+              >
+                Cambiar
+              </Button>
+            </div>
+          ) : adding ? (
+            <div className="space-y-2">
+              <Input
+                value={newPhone}
+                onChange={(e) => {
+                  setNewPhone(e.target.value.replace(/\D/g, "").slice(0, 9));
+                  setPhoneError(undefined);
+                }}
+                aria-invalid={!!phoneError}
+                placeholder="Número de celular (9 dígitos)"
+                inputMode="numeric"
+                maxLength={9}
+                className="h-10"
+              />
+              {phoneError && (
+                <p className="text-xs text-destructive">{phoneError}</p>
               )}
+              <Input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Nombre (opcional)"
+                className="h-10"
+              />
+              <div className="flex items-center gap-2">
+                <Button type="button" size="sm" onClick={useNewCustomer}>
+                  Usar este cliente
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setAdding(false);
+                    setPhoneError(undefined);
+                  }}
+                >
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex h-10 items-center gap-2 rounded-lg bg-background px-3 ring-1 ring-input">
+                <Search className="size-4 shrink-0 text-muted-foreground" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Buscar por nombre o número"
+                  className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                />
+              </div>
+
+              {filtered.length > 0 ? (
+                <div className="max-h-52 space-y-1.5 overflow-y-auto">
+                  {filtered.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() =>
+                        setSelected({
+                          id: c.id,
+                          phone: c.phone,
+                          name: c.name ?? undefined,
+                        })
+                      }
+                      className="flex w-full items-center justify-between rounded-lg bg-card p-3 text-left ring-1 ring-foreground/10 transition-colors hover:ring-primary/40"
+                    >
+                      <span className="truncate text-sm font-medium text-foreground">
+                        {c.name || "Sin nombre"}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {c.phone}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No hay clientes que coincidan. Agrega uno nuevo.
+                </p>
+              )}
+
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="px-0"
+                onClick={() => {
+                  setAdding(true);
+                  setPhoneError(undefined);
+                }}
+              >
+                <Plus />
+                Cliente nuevo
+              </Button>
+            </>
+          )}
+        </section>
+
+        {/* Producto */}
+        <section className="space-y-2">
+          <Label>Producto</Label>
+          <div className="flex flex-wrap gap-2">
+            {products.map((p) => (
+              <Button
+                key={p.id}
+                type="button"
+                variant={productId === p.id ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setProductId(p.id);
+                  setAddingProduct(false);
+                }}
+              >
+                {p.name}
+              </Button>
+            ))}
+            <Button
+              type="button"
+              variant={addingProduct ? "default" : "outline"}
+              size="sm"
+              className={cn(!addingProduct && "border-dashed")}
+              onClick={() => {
+                setAddingProduct(true);
+                setProductId("");
+              }}
             >
-              {p.name}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              setAddingProduct(true);
-              setProductId("");
-            }}
-            className={cn(
-              "flex items-center gap-1 rounded-lg border px-3 py-2 text-sm transition-colors",
-              addingProduct
-                ? "border-primary bg-primary/10 font-medium text-primary"
-                : "border-dashed border-black/25 text-muted-foreground"
-            )}
-          >
-            <Plus className="size-4" />
-            Nuevo
-          </button>
-        </div>
-        {addingProduct && (
-          <Input
-            value={newProductName}
-            onChange={(e) => setNewProductName(e.target.value)}
-            placeholder="Nombre del producto nuevo"
-            className="h-11 rounded-lg text-sm"
-          />
-        )}
-      </section>
+              <Plus />
+              Nuevo
+            </Button>
+          </div>
+          {addingProduct && (
+            <Input
+              value={newProductName}
+              onChange={(e) => setNewProductName(e.target.value)}
+              placeholder="Nombre del producto nuevo"
+              className="h-10"
+            />
+          )}
+        </section>
 
-      {/* Fecha y monto */}
-      <section className="grid grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <p className={labelCls}>Fecha</p>
-          <Input
-            type="date"
-            value={date}
-            max={today}
-            onChange={(e) => setDate(e.target.value)}
-            className="h-11 rounded-lg text-sm"
-          />
-        </div>
-        <div className="space-y-2">
-          <p className={labelCls}>Monto (opcional)</p>
-          <Input
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            placeholder="S/"
-            className="h-11 rounded-lg text-sm"
-          />
-        </div>
-      </section>
+        {/* Fecha y monto */}
+        <section className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="date">Fecha</Label>
+            <Input
+              id="date"
+              type="date"
+              value={date}
+              max={today}
+              onChange={(e) => setDate(e.target.value)}
+              className="h-10"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="amount">Monto (opcional)</Label>
+            <Input
+              id="amount"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              inputMode="decimal"
+              placeholder="S/"
+              className="h-10"
+            />
+          </div>
+        </section>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
-
-      <button
-        type="button"
-        onClick={submit}
-        disabled={pending}
-        className={cn(
-          buttonVariants({ size: "lg" }),
-          "h-11 w-full rounded-lg text-base"
-        )}
-      >
-        {pending ? "Registrando…" : "Registrar venta"}
-      </button>
-    </div>
+        <Button
+          type="button"
+          size="lg"
+          onClick={submit}
+          disabled={pending}
+          className="h-11 w-full text-base"
+        >
+          {pending ? "Registrando…" : "Registrar venta"}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
