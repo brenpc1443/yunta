@@ -7,23 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
 import { getAvisos } from "@/features/avisos/api/avisos";
 import type { AvisoDTO } from "@/features/avisos/schema";
-import { diffInDays, startOfDay } from "@/lib/cadence";
+import { tiempoDesde } from "@/lib/fecha";
 
 const fechaCorta = new Intl.DateTimeFormat("es-PE", {
   day: "numeric",
   month: "short",
 });
 
-function haceCuanto(date: Date | null): string | null {
-  if (!date) return null;
-  const dias = diffInDays(date, startOfDay(new Date()));
-  if (dias <= 0) return "hoy";
-  if (dias === 1) return "hace 1 día";
-  return `hace ${dias} días`;
-}
-
 function AvisoRow({ aviso }: { aviso: AvisoDTO }) {
-  const ultima = haceCuanto(aviso.lastPurchaseAt);
+  const ultima = tiempoDesde(aviso.lastPurchaseAt);
   return (
     <Card size="sm">
       <CardContent className="space-y-3">

@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { PhoneInput } from "@/components/phone-input";
 import { cn } from "@/lib/utils";
 import { registrarVenta } from "@/features/ventas/actions";
 import { peruPhoneSchema } from "@/lib/validation";
@@ -117,29 +118,14 @@ export function RegistrarVentaForm({
             </div>
           ) : adding ? (
             <div className="space-y-2">
-              {/* Número de celular: el "9" es fijo, se escriben los 8 restantes. */}
-              <div
-                className={cn(
-                  "flex h-10 items-center rounded-lg border border-input bg-transparent text-sm transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-                  phoneError &&
-                    "border-destructive ring-[3px] ring-destructive/20"
-                )}
-              >
-                <span className="select-none pl-3 text-muted-foreground">9</span>
-                <input
-                  value={phoneRest}
-                  onChange={(e) => {
-                    setPhoneRest(e.target.value.replace(/\D/g, "").slice(0, 8));
-                    setPhoneError(undefined);
-                  }}
-                  aria-invalid={!!phoneError}
-                  inputMode="numeric"
-                  maxLength={8}
-                  placeholder="87 654 321"
-                  aria-label="Número de celular"
-                  className="h-full w-full min-w-0 rounded-r-lg bg-transparent pl-1 pr-3 outline-none placeholder:text-muted-foreground"
-                />
-              </div>
+              <PhoneInput
+                value={phoneRest}
+                onChange={(rest) => {
+                  setPhoneRest(rest);
+                  setPhoneError(undefined);
+                }}
+                invalid={!!phoneError}
+              />
               {phoneError && (
                 <p className="text-xs text-destructive">{phoneError}</p>
               )}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getTenantContext } from "@/features/negocio/api/business";
+import type { ActionResult } from "@/lib/action-result";
 import {
   createProductInput,
   updateProductInput,
@@ -9,8 +10,6 @@ import {
   type CreateProductInput,
   type UpdateProductInput,
 } from "@/features/productos/schema";
-
-export type ActionResult = { ok: true } | { ok: false; error: string };
 
 function refresh() {
   revalidatePath("/productos");
