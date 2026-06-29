@@ -1,17 +1,37 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Circle, ChevronRight, Package } from "lucide-react";
-import { auth, signOut } from "@/auth";
+import {
+  Search,
+  Bell,
+  Package,
+  Users,
+  BellRing,
+  FileText,
+  Upload,
+  MessageCircle,
+  Plus,
+} from "lucide-react";
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
 import { OnboardingModal } from "@/features/negocio/components/onboarding-modal";
-import { cn } from "@/lib/utils";
+import { ChecklistModal } from "@/features/negocio/components/checklist-modal";
+
+// Opciones rápidas (estilo Yape). Solo Productos navega por ahora;
+// el resto son placeholders: están puestos pero aún no hacen nada.
+const tiles: { label: string; icon: typeof Package; href?: string }[] = [
+  { label: "Productos", icon: Package, href: "/productos" },
+  { label: "Clientes", icon: Users },
+  { label: "Avisos", icon: BellRing },
+  { label: "Reportes", icon: FileText },
+  { label: "Importar", icon: Upload },
+  { label: "WhatsApp", icon: MessageCircle },
+];
 
 export default async function Inicio() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  // Si el correo aún no tiene negocio -> onboarding (pedir el nombre).
   const business = await getCurrentBusiness();
   if (!business) {
     return <OnboardingModal userName={session.user.name} />;
@@ -22,7 +42,6 @@ export default async function Inicio() {
     prisma.sale.count({ where: { businessId: business.id } }),
   ]);
 
-  // El checklist es una AYUDA que aparece dentro del inicio mientras falten pasos.
   const checklist = [
     {
       done: productsCount > 0,
@@ -45,112 +64,83 @@ export default async function Inicio() {
   ];
   const pending = checklist.filter((c) => !c.done).length;
 
+  const initial = (business.name.trim()[0] ?? "Y").toUpperCase();
+
   return (
-    <main className="flex flex-1 flex-col bg-[#FAF7F2] px-6 py-8">
-      <div className="mx-auto w-full max-w-md">
-        {/* Header del home */}
-        <header className="flex items-start justify-between">
-          <div>
+    <main className="relative flex flex-1 flex-col overflow-x-hidden bg-[#FAF7F2]">
+      <div className="flex-1 px-4 pt-8 pb-28">
+        <div className="mx-auto w-full max-w-md">
+          {/* Barra superior */}
+          <header className="flex items-center gap-2">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+              {initial}
+            </div>
+            <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-black/5 bg-white px-4 text-sm text-muted-foreground">
+              <Search className="size-4 shrink-0" />
+              <span className="truncate">Buscar cliente o producto</span>
+            </div>
+            <button
+              type="button"
+              aria-label="Avisos"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-black/5 bg-white text-foreground"
+            >
+              <Bell className="size-5" />
+            </button>
+          </header>
+
+          {/* Saludo */}
+          <div className="mt-5">
             <p className="text-sm text-muted-foreground">Tu negocio</p>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               {business.name}
             </h1>
           </div>
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/login" });
-            }}
-          >
-            <button className="text-xs font-medium text-muted-foreground hover:text-foreground">
-              Cerrar sesión
-            </button>
-          </form>
-        </header>
 
-        {/* AYUDA: checklist de preparación (solo mientras falte algo) */}
-        {pending > 0 && (
-          <section className="mt-7 rounded-3xl border border-primary/15 bg-white p-5">
-            <h2 className="font-semibold text-foreground">
-              Termina de preparar tu Yunta
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {pending === 1 ? "Te falta 1 paso." : `Te faltan ${pending} pasos.`}
-            </p>
-
-            <div className="mt-4 space-y-2.5">
-              {checklist.map(({ done, title, text, href }) => {
-                const className = cn(
-                  "flex items-start gap-3 rounded-2xl border p-3.5",
-                  done ? "border-primary/20 bg-primary/5" : "border-black/5",
-                  href && !done && "transition-colors hover:border-primary/40"
-                );
-                const inner = (
-                  <>
-                    {done ? (
-                      <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
-                    ) : (
-                      <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground/40" />
-                    )}
-                    <div className="flex-1">
-                      <p
-                        className={cn(
-                          "font-medium text-foreground",
-                          done && "line-through opacity-70"
-                        )}
-                      >
-                        {title}
-                      </p>
-                      {!done && (
-                        <p className="text-sm leading-snug text-muted-foreground">
-                          {text}
-                        </p>
-                      )}
-                    </div>
-                    {href && !done && (
-                      <ChevronRight className="mt-0.5 size-5 shrink-0 text-muted-foreground/40" />
-                    )}
-                  </>
-                );
-
-                return href && !done ? (
-                  <Link key={title} href={href} className={className}>
-                    {inner}
-                  </Link>
-                ) : (
-                  <div key={title} className={className}>
-                    {inner}
+          {/* Opciones rápidas (grid) */}
+          <div className="mt-6 grid grid-cols-3 gap-2.5">
+            {tiles.map(({ label, icon: Icon, href }) => {
+              const className =
+                "flex flex-col items-center gap-2 rounded-2xl border border-black/5 bg-white p-3 transition-colors hover:border-primary/40";
+              const inner = (
+                <>
+                  <div className="flex size-11 items-center justify-center rounded-2xl bg-brand-orange/10 text-brand-orange">
+                    <Icon className="size-5" />
                   </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
+                  <span className="text-center text-xs font-medium text-foreground">
+                    {label}
+                  </span>
+                </>
+              );
+              return href ? (
+                <Link key={label} href={href} className={className}>
+                  {inner}
+                </Link>
+              ) : (
+                <button key={label} type="button" className={className}>
+                  {inner}
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Accesos del negocio: SIEMPRE disponibles (independientes del checklist) */}
-        <section className="mt-7">
-          <h2 className="mb-3 text-sm font-semibold text-muted-foreground">
-            Tu negocio
-          </h2>
-          <Link
-            href="/productos"
-            className="flex items-center gap-3 rounded-2xl border border-black/5 bg-white p-4 transition-colors hover:border-primary/40"
-          >
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Package className="size-5" />
-            </div>
-            <div className="flex-1">
-              <p className="font-semibold text-foreground">Productos</p>
-              <p className="text-sm text-muted-foreground">
-                {productsCount === 0
-                  ? "Agrega lo que vendes"
-                  : `${productsCount} producto${productsCount === 1 ? "" : "s"}`}
-              </p>
-            </div>
-            <ChevronRight className="size-5 shrink-0 text-muted-foreground/40" />
-          </Link>
-        </section>
+        </div>
       </div>
+
+      {/* Barra inferior fija: acción principal (como "Yapear") */}
+      <div className="fixed inset-x-0 bottom-0 border-t border-black/5 bg-[#FAF7F2]">
+        <div className="mx-auto w-full max-w-md px-4 py-4">
+          <button
+            type="button"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            <Plus className="size-5" />
+            Registrar venta
+          </button>
+        </div>
+      </div>
+
+      {/* Checklist como modal encima (mientras falte configuración) */}
+      {pending > 0 && <ChecklistModal items={checklist} />}
     </main>
   );
 }

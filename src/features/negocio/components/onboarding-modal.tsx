@@ -8,7 +8,7 @@ export function OnboardingModal({ userName }: { userName?: string | null }) {
   const firstName = userName?.split(" ")[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/30 px-6 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 px-6">
       <div className="w-full max-w-sm rounded-3xl border border-black/5 bg-white p-7 shadow-2xl">
         <Image
           src="/yunta-logo-transparent.png"
