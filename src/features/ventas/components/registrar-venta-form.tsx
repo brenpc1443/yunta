@@ -29,7 +29,7 @@ export function RegistrarVentaForm({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Selected | null>(null);
   const [adding, setAdding] = useState(false);
-  const [newPhone, setNewPhone] = useState("");
+  const [phoneRest, setPhoneRest] = useState(""); // los 8 dígitos después del 9
   const [newName, setNewName] = useState("");
   const [phoneError, setPhoneError] = useState<string>();
 
@@ -54,7 +54,8 @@ export function RegistrarVentaForm({
     : customers;
 
   function useNewCustomer() {
-    const result = peruPhoneSchema.safeParse(newPhone);
+    // El número siempre empieza con 9 (prefijo fijo) + 8 dígitos.
+    const result = peruPhoneSchema.safeParse(`9${phoneRest}`);
     if (!result.success) {
       setPhoneError(result.error.issues[0]?.message ?? "Número inválido.");
       return;
@@ -116,18 +117,29 @@ export function RegistrarVentaForm({
             </div>
           ) : adding ? (
             <div className="space-y-2">
-              <Input
-                value={newPhone}
-                onChange={(e) => {
-                  setNewPhone(e.target.value.replace(/\D/g, "").slice(0, 9));
-                  setPhoneError(undefined);
-                }}
-                aria-invalid={!!phoneError}
-                placeholder="Número de celular (9 dígitos)"
-                inputMode="numeric"
-                maxLength={9}
-                className="h-10"
-              />
+              {/* Número de celular: el "9" es fijo, se escriben los 8 restantes. */}
+              <div
+                className={cn(
+                  "flex h-10 items-center rounded-lg border border-input bg-transparent text-sm transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+                  phoneError &&
+                    "border-destructive ring-[3px] ring-destructive/20"
+                )}
+              >
+                <span className="select-none pl-3 text-muted-foreground">9</span>
+                <input
+                  value={phoneRest}
+                  onChange={(e) => {
+                    setPhoneRest(e.target.value.replace(/\D/g, "").slice(0, 8));
+                    setPhoneError(undefined);
+                  }}
+                  aria-invalid={!!phoneError}
+                  inputMode="numeric"
+                  maxLength={8}
+                  placeholder="87 654 321"
+                  aria-label="Número de celular"
+                  className="h-full w-full min-w-0 rounded-r-lg bg-transparent pl-1 pr-3 outline-none placeholder:text-muted-foreground"
+                />
+              </div>
               {phoneError && (
                 <p className="text-xs text-destructive">{phoneError}</p>
               )}
@@ -226,6 +238,8 @@ export function RegistrarVentaForm({
                 onClick={() => {
                   setProductId(p.id);
                   setAddingProduct(false);
+                  // Autorellena el monto con el precio del producto (editable).
+                  if (p.price != null) setAmount(String(p.price));
                 }}
               >
                 {p.name}
