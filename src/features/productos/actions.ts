@@ -4,82 +4,82 @@ import { revalidatePath } from "next/cache";
 import { getTenantContext } from "@/features/negocio/api/business";
 import {
   createProductInput,
+  updateProductInput,
   deleteProductInput,
-  setProductCycleInput,
+  type CreateProductInput,
+  type UpdateProductInput,
 } from "@/features/productos/schema";
 
-/** Lee un campo numérico opcional del FormData; vacío -> null. */
-function readOptionalNumber(formData: FormData, key: string): number | null {
-  const raw = String(formData.get(key) ?? "")
-    .trim()
-    .replace(",", ".");
-  if (!raw) return null;
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : null;
+export type ActionResult = { ok: true } | { ok: false; error: string };
+
+function refresh() {
+  revalidatePath("/productos");
+  revalidatePath("/inicio");
 }
 
 /** Agrega un producto. Precio y cadencia (días) son opcionales. */
-export async function createProduct(formData: FormData) {
+export async function createProduct(
+  input: CreateProductInput
+): Promise<ActionResult> {
   const ctx = await getTenantContext();
-  if (!ctx) throw new Error("Sin negocio");
+  if (!ctx) return { ok: false, error: "Tu sesión expiró. Vuelve a entrar." };
   const { db, business } = ctx;
 
-  const parsed = createProductInput.safeParse({
-    name: String(formData.get("name") ?? ""),
-    price: readOptionalNumber(formData, "price"),
-    defaultCycleDays: readOptionalNumber(formData, "defaultCycleDays"),
-  });
-  if (!parsed.success) return;
+  const parsed = createProductInput.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
   const { name, price, defaultCycleDays } = parsed.data;
 
   // Evita duplicados (businessId se inyecta solo).
   const exists = await db.product.findFirst({ where: { name } });
-  if (!exists) {
-    await db.product.create({
-      data: { businessId: business.id, name, price, defaultCycleDays },
-    });
+  if (exists) {
+    return { ok: false, error: `Ya tienes un producto llamado "${name}".` };
   }
 
-  revalidatePath("/productos");
-  revalidatePath("/inicio");
+  await db.product.create({
+    data: { businessId: business.id, name, price, defaultCycleDays },
+  });
+
+  refresh();
+  return { ok: true };
 }
 
-/**
- * Fija o edita solo la cadencia de un producto (update granular). Útil para los
- * productos creados antes de tener este campo.
- */
-export async function setProductCycle(formData: FormData) {
+/** Edita precio y cadencia de un producto (update granular, scope del tenant). */
+export async function updateProduct(
+  input: UpdateProductInput
+): Promise<ActionResult> {
   const ctx = await getTenantContext();
-  if (!ctx) return;
+  if (!ctx) return { ok: false, error: "Tu sesión expiró. Vuelve a entrar." };
 
-  const parsed = setProductCycleInput.safeParse({
-    id: String(formData.get("id") ?? ""),
-    defaultCycleDays: readOptionalNumber(formData, "defaultCycleDays"),
-  });
-  if (!parsed.success) return;
+  const parsed = updateProductInput.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
+  const { id, price, defaultCycleDays } = parsed.data;
 
   // updateMany por el scope del tenant (no toca productos de otro negocio).
   await ctx.db.product.updateMany({
-    where: { id: parsed.data.id },
-    data: { defaultCycleDays: parsed.data.defaultCycleDays },
+    where: { id },
+    data: { price, defaultCycleDays },
   });
 
-  revalidatePath("/productos");
-  revalidatePath("/inicio");
+  refresh();
+  return { ok: true };
 }
 
 /** Elimina un producto (el cliente scopeado impide tocar el de otro negocio). */
-export async function deleteProduct(formData: FormData) {
+export async function deleteProduct(
+  input: { id: string }
+): Promise<ActionResult> {
   const ctx = await getTenantContext();
-  if (!ctx) return;
+  if (!ctx) return { ok: false, error: "Tu sesión expiró. Vuelve a entrar." };
 
-  const parsed = deleteProductInput.safeParse({
-    id: String(formData.get("id") ?? ""),
-  });
-  if (!parsed.success) return;
+  const parsed = deleteProductInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Producto inválido." };
 
   await ctx.db.product.deleteMany({ where: { id: parsed.data.id } });
 
-  revalidatePath("/productos");
-  revalidatePath("/inicio");
+  refresh();
+  return { ok: true };
 }

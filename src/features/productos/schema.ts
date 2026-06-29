@@ -15,6 +15,12 @@ export type ProductDTO = {
   createdAt: Date;
 };
 
+// Precio: no negativo, o null si no se define.
+const priceSchema = z
+  .number()
+  .nonnegative("El precio no puede ser negativo.")
+  .nullable();
+
 // Cadencia: 1 a 365 días, o null si el negocio no la define.
 const cycleDaysSchema = z
   .number()
@@ -26,17 +32,18 @@ const cycleDaysSchema = z
 // Crear (usado en createProduct)
 export const createProductInput = z.object({
   name: z.string().trim().min(1, "Escribe el nombre del producto.").max(60),
-  price: z.number().nonnegative("El precio no puede ser negativo.").nullable(),
+  price: priceSchema,
   defaultCycleDays: cycleDaysSchema,
 });
 export type CreateProductInput = z.infer<typeof createProductInput>;
 
-// Fijar/editar solo la cadencia (update granular, usado en setProductCycle)
-export const setProductCycleInput = z.object({
+// Editar precio y cadencia (update granular de los atributos editables).
+export const updateProductInput = z.object({
   id: idSchema,
+  price: priceSchema,
   defaultCycleDays: cycleDaysSchema,
 });
-export type SetProductCycleInput = z.infer<typeof setProductCycleInput>;
+export type UpdateProductInput = z.infer<typeof updateProductInput>;
 
 // Eliminar (usado en deleteProduct)
 export const deleteProductInput = z.object({ id: idSchema });

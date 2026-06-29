@@ -1,16 +1,11 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
 import { getProducts } from "@/features/productos/api/products";
-import {
-  createProduct,
-  deleteProduct,
-  setProductCycle,
-} from "@/features/productos/actions";
-import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { ProductoForm } from "@/features/productos/components/producto-form";
+import { ProductoRow } from "@/features/productos/components/producto-row";
 
 export default async function ProductosPage() {
   const business = await getCurrentBusiness();
@@ -23,54 +18,24 @@ export default async function ProductosPage() {
       <div className="mx-auto w-full max-w-md">
         {/* Barra superior */}
         <header className="flex items-center gap-3">
-          <Link
-            href="/inicio"
+          <Button
+            variant="outline"
+            size="icon"
             aria-label="Volver"
-            className="flex size-9 items-center justify-center rounded-full border border-black/5 bg-white text-foreground"
+            nativeButton={false}
+            render={<Link href="/inicio" />}
           >
-            <ArrowLeft className="size-5" />
-          </Link>
+            <ArrowLeft />
+          </Button>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
             Productos
           </h1>
         </header>
 
         {/* Agregar producto */}
-        <form
-          action={createProduct}
-          className="mt-6 space-y-3 rounded-2xl border border-black/5 bg-white p-4"
-        >
-          <Input
-            name="name"
-            required
-            maxLength={60}
-            placeholder="Nombre del producto (ej. Balón 10kg)"
-            className="h-11 rounded-lg text-sm"
-          />
-          <Input
-            name="price"
-            type="text"
-            inputMode="decimal"
-            placeholder="Precio en soles (opcional)"
-            className="h-11 rounded-lg text-sm"
-          />
-          <Input
-            name="defaultCycleDays"
-            type="text"
-            inputMode="numeric"
-            placeholder="¿Cada cuántos días se vuelve a necesitar? (opcional)"
-            className="h-11 rounded-lg text-sm"
-          />
-          <button
-            type="submit"
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "h-11 w-full rounded-lg text-base"
-            )}
-          >
-            Agregar producto
-          </button>
-        </form>
+        <div className="mt-6">
+          <ProductoForm />
+        </div>
 
         {/* Lista */}
         <section className="mt-8">
@@ -87,64 +52,8 @@ export default async function ProductosPage() {
           ) : (
             <ul className="mt-3 space-y-2">
               {products.map((p) => (
-                <li
-                  key={p.id}
-                  className="rounded-2xl border border-black/5 bg-white px-4 py-3"
-                >
-                  {/* Fila: nombre + precio + eliminar */}
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate font-medium text-foreground">
-                      {p.name}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-3">
-                      {p.price != null && (
-                        <span className="text-sm text-muted-foreground">
-                          S/ {p.price.toFixed(2)}
-                        </span>
-                      )}
-                      <form action={deleteProduct}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <button
-                          type="submit"
-                          aria-label={`Eliminar ${p.name}`}
-                          className="text-muted-foreground/60 transition-colors hover:text-destructive"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-
-                  {/* Cadencia editable (motor de avisos) */}
-                  <form
-                    action={setProductCycle}
-                    className="mt-3 flex items-center gap-2 border-t border-black/5 pt-3"
-                  >
-                    <input type="hidden" name="id" value={p.id} />
-                    <label
-                      htmlFor={`cycle-${p.id}`}
-                      className="text-xs text-muted-foreground"
-                    >
-                      Avisar cada
-                    </label>
-                    <input
-                      id={`cycle-${p.id}`}
-                      name="defaultCycleDays"
-                      type="text"
-                      inputMode="numeric"
-                      defaultValue={p.defaultCycleDays ?? ""}
-                      placeholder="—"
-                      aria-label={`Días de cadencia de ${p.name}`}
-                      className="h-8 w-14 rounded-md border border-input bg-transparent px-2 text-center text-sm"
-                    />
-                    <span className="text-xs text-muted-foreground">días</span>
-                    <button
-                      type="submit"
-                      className="ml-auto rounded-md px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
-                    >
-                      Guardar
-                    </button>
-                  </form>
+                <li key={p.id}>
+                  <ProductoRow product={p} />
                 </li>
               ))}
             </ul>
