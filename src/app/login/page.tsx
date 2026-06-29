@@ -73,7 +73,7 @@ export default async function Login({
         >
           <button
             type="submit"
-            className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-black/10 bg-white text-base font-medium text-foreground transition-colors hover:bg-black/[0.03]"
+            className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-black/10 bg-white text-base font-medium text-foreground transition-colors hover:bg-black/[0.03]"
           >
             <GoogleIcon className="size-5" />
             Continuar con Google
@@ -97,7 +97,7 @@ export default async function Login({
               id="email"
               type="email"
               placeholder="tucorreo@ejemplo.com"
-              className="h-12 rounded-xl"
+              className="h-11 rounded-lg text-sm"
             />
           </div>
           <div className="space-y-1.5">
@@ -118,7 +118,7 @@ export default async function Login({
               id="password"
               type="password"
               placeholder="••••••••"
-              className="h-12 rounded-xl"
+              className="h-11 rounded-lg text-sm"
             />
           </div>
 
@@ -126,7 +126,7 @@ export default async function Login({
             type="button"
             className={cn(
               buttonVariants({ size: "lg" }),
-              "h-12 w-full rounded-full text-base"
+              "h-11 w-full rounded-lg text-base"
             )}
           >
             {isNew ? "Crear cuenta" : "Ingresar"}

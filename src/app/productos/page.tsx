@@ -41,20 +41,20 @@ export default async function ProductosPage() {
             required
             maxLength={60}
             placeholder="Nombre del producto (ej. Balón 10kg)"
-            className="h-12 rounded-xl"
+            className="h-11 rounded-lg text-sm"
           />
           <Input
             name="price"
             type="text"
             inputMode="decimal"
             placeholder="Precio en soles (opcional)"
-            className="h-12 rounded-xl"
+            className="h-11 rounded-lg text-sm"
           />
           <button
             type="submit"
             className={cn(
               buttonVariants({ size: "lg" }),
-              "h-12 w-full rounded-full text-base"
+              "h-11 w-full rounded-lg text-base"
             )}
           >
             Agregar producto

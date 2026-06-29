@@ -32,13 +32,13 @@ export function OnboardingModal({ userName }: { userName?: string | null }) {
             autoFocus
             maxLength={60}
             placeholder="Ej. Gasería Lima"
-            className="h-12 rounded-xl"
+            className="h-11 rounded-lg text-sm"
           />
           <button
             type="submit"
             className={cn(
               buttonVariants({ size: "lg" }),
-              "h-12 w-full rounded-full text-base"
+              "h-11 w-full rounded-lg text-base"
             )}
           >
             Empezar
