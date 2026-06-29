@@ -3,14 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
+import { productNameSchema } from "@/lib/validation";
 
 /** Agrega un producto al negocio del usuario. El precio es opcional. */
 export async function createProduct(formData: FormData) {
   const business = await getCurrentBusiness();
   if (!business) throw new Error("Sin negocio");
 
-  const name = String(formData.get("name") ?? "").trim();
-  if (!name) return;
+  const parsedName = productNameSchema.safeParse(
+    String(formData.get("name") ?? "")
+  );
+  if (!parsedName.success) return;
+  const name = parsedName.data;
 
   const priceRaw = String(formData.get("price") ?? "")
     .trim()

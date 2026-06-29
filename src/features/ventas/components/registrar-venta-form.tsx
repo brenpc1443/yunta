@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { registrarVenta } from "@/features/ventas/actions";
+import { peruPhoneSchema } from "@/lib/validation";
 
 type Customer = { id: string; phone: string; name: string | null };
 type Product = { id: string; name: string; price: number | null };
@@ -50,13 +51,13 @@ export function RegistrarVentaForm({
     : customers;
 
   function useNewCustomer() {
-    const phone = newPhone.trim();
-    if (!phone) {
-      setError("El número del cliente es obligatorio.");
+    const result = peruPhoneSchema.safeParse(newPhone);
+    if (!result.success) {
+      setError(result.error.issues[0]?.message ?? "Número inválido.");
       return;
     }
     setError(null);
-    setSelected({ phone, name: newName.trim() || undefined });
+    setSelected({ phone: result.data, name: newName.trim() || undefined });
     setAdding(false);
   }
 
@@ -114,9 +115,12 @@ export function RegistrarVentaForm({
           <div className="space-y-2">
             <Input
               value={newPhone}
-              onChange={(e) => setNewPhone(e.target.value)}
-              placeholder="Número (obligatorio)"
-              inputMode="tel"
+              onChange={(e) =>
+                setNewPhone(e.target.value.replace(/\D/g, "").slice(0, 9))
+              }
+              placeholder="Número de celular (9 dígitos)"
+              inputMode="numeric"
+              maxLength={9}
               className="h-11 rounded-lg text-sm"
             />
             <Input

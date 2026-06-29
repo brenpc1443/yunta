@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
+import { registrarVentaSchema } from "@/lib/validation";
 
 export type RegistrarVentaInput = {
   customerId?: string;
@@ -20,6 +21,9 @@ export type RegistrarVentaInput = {
 export async function registrarVenta(input: RegistrarVentaInput) {
   const business = await getCurrentBusiness();
   if (!business) throw new Error("Sin negocio");
+
+  // Validación de defensa en el servidor (no confiar en el cliente).
+  input = registrarVentaSchema.parse(input) as RegistrarVentaInput;
 
   // --- Cliente ---
   let customerId = input.customerId;
