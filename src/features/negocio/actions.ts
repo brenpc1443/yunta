@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { businessNameSchema } from "@/lib/validation";
+import { createBusinessInput } from "@/features/negocio/schema";
 
 /**
  * Crea (o renombra) el negocio del usuario autenticado.
@@ -14,11 +14,11 @@ export async function createBusiness(formData: FormData) {
   const email = session?.user?.email;
   if (!email) throw new Error("No autenticado");
 
-  const parsedName = businessNameSchema.safeParse(
-    String(formData.get("name") ?? "")
-  );
-  if (!parsedName.success) return;
-  const name = parsedName.data;
+  const parsed = createBusinessInput.safeParse({
+    name: String(formData.get("name") ?? ""),
+  });
+  if (!parsed.success) return;
+  const name = parsed.data.name;
 
   await prisma.business.upsert({
     where: { ownerEmail: email },
