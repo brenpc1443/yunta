@@ -7,6 +7,12 @@ export async function getProducts(): Promise<ProductDTO[]> {
   if (!ctx) return [];
   return ctx.db.product.findMany({
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, price: true, createdAt: true },
+    select: {
+      id: true,
+      name: true,
+      price: true,
+      defaultCycleDays: true,
+      createdAt: true,
+    },
   });
 }

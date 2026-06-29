@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { getTenantContext } from "@/features/negocio/api/business";
 import { createSaleInput, type CreateSaleInput } from "@/features/ventas/schema";
+import {
+  computeAvgCycleDays,
+  computeNextReminderAt,
+  resolveCycleDays,
+} from "@/lib/cadence";
 
 /**
  * Registra una venta. El cliente puede ser existente (customerId) o nuevo
@@ -55,10 +60,35 @@ export async function registrarVenta(input: CreateSaleInput) {
     },
   });
 
-  // Actualiza el "última compra" del cliente (útil para la cadencia).
+  // --- Recalcular la cadencia del cliente (motor de avisos) ---
+  // Mantenimiento incremental: en cada venta recomputamos avgCycleDays y
+  // nextReminderAt para no depender de un cron en el MVP.
+  const sales = await db.sale.findMany({
+    where: { customerId },
+    select: { saleDate: true },
+  });
+  const avgCycleDays = computeAvgCycleDays(sales.map((s) => s.saleDate));
+
+  // Default del producto recién vendido (si la venta lleva producto).
+  let productDefaultCycleDays: number | null = null;
+  if (productId) {
+    const product = await db.product.findUnique({
+      where: { id: productId },
+      select: { defaultCycleDays: true },
+    });
+    productDefaultCycleDays = product?.defaultCycleDays ?? null;
+  }
+
+  const cycleDays = resolveCycleDays(avgCycleDays, productDefaultCycleDays);
+  const nextReminderAt = computeNextReminderAt(
+    saleDate,
+    cycleDays,
+    business.reminderLeadDays
+  );
+
   await db.customer.update({
     where: { id: customerId },
-    data: { lastPurchaseAt: saleDate },
+    data: { lastPurchaseAt: saleDate, avgCycleDays, nextReminderAt },
   });
 
   revalidatePath("/inicio");

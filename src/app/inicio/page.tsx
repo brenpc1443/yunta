@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { auth } from "@/auth";
 import { getTenantContext } from "@/features/negocio/api/business";
+import { getPorAvisarCount } from "@/features/avisos/api/avisos";
 import { OnboardingModal } from "@/features/negocio/components/onboarding-modal";
 import { ChecklistModal } from "@/features/negocio/components/checklist-modal";
 
@@ -21,7 +22,7 @@ import { ChecklistModal } from "@/features/negocio/components/checklist-modal";
 const tiles: { label: string; icon: typeof Package; href?: string }[] = [
   { label: "Productos", icon: Package, href: "/productos" },
   { label: "Clientes", icon: Users },
-  { label: "Avisos", icon: BellRing },
+  { label: "Avisos", icon: BellRing, href: "/avisos" },
   { label: "Reportes", icon: FileText },
   { label: "Importar", icon: Upload },
   { label: "WhatsApp", icon: MessageCircle },
@@ -37,9 +38,10 @@ export default async function Inicio() {
   }
   const { business, db } = ctx;
 
-  const [productsCount, salesCount] = await Promise.all([
+  const [productsCount, salesCount, porAvisarCount] = await Promise.all([
     db.product.count({}),
     db.sale.count({}),
+    getPorAvisarCount(),
   ]);
 
   const checklist = [
@@ -99,12 +101,18 @@ export default async function Inicio() {
           {/* Opciones rápidas (grid) */}
           <div className="mt-6 grid grid-cols-3 gap-2.5">
             {tiles.map(({ label, icon: Icon, href }) => {
+              const badge = label === "Avisos" ? porAvisarCount : 0;
               const className =
                 "flex flex-col items-center gap-2 rounded-2xl border border-black/5 bg-white p-3 transition-colors hover:border-primary/40";
               const inner = (
                 <>
-                  <div className="flex size-11 items-center justify-center rounded-2xl bg-brand-orange/10 text-brand-orange">
+                  <div className="relative flex size-11 items-center justify-center rounded-2xl bg-brand-orange/10 text-brand-orange">
                     <Icon className="size-5" />
+                    {badge > 0 && (
+                      <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold leading-5 text-primary-foreground">
+                        {badge > 99 ? "99+" : badge}
+                      </span>
+                    )}
                   </div>
                   <span className="text-center text-xs font-medium text-foreground">
                     {label}
