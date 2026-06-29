@@ -2,10 +2,11 @@ import { z } from "zod";
 import { idSchema, peruPhoneSchema } from "@/lib/validation";
 
 /**
- * Tabla Sale. DTO + esquemas por operación (create/read/update/delete).
+ * Tabla Sale. DTO (tipo) + el create que se usa (registrar venta).
+ * Update/delete se agregarán granulares cuando existan esas operaciones.
  */
 
-// --- DTO (read) ---
+// DTO (read)
 export type SaleDTO = {
   id: string;
   saleDate: Date;
@@ -15,7 +16,7 @@ export type SaleDTO = {
   createdAt: Date;
 };
 
-// --- Create (registrar venta): cliente existente o nuevo, producto existente o nuevo ---
+// Crear (registrar venta): cliente existente o nuevo, producto existente o nuevo.
 export const createSaleInput = z
   .object({
     customerId: idSchema.optional(),
@@ -34,16 +35,3 @@ export const createSaleInput = z
     message: "Falta el cliente.",
   });
 export type CreateSaleInput = z.infer<typeof createSaleInput>;
-
-// --- Update ---
-export const updateSaleInput = z.object({
-  id: idSchema,
-  saleDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  amount: z.number().nonnegative().nullable().optional(),
-  productId: idSchema.nullable().optional(),
-});
-export type UpdateSaleInput = z.infer<typeof updateSaleInput>;
-
-// --- Delete ---
-export const deleteSaleInput = z.object({ id: idSchema });
-export type DeleteSaleInput = z.infer<typeof deleteSaleInput>;
