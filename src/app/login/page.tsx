@@ -1,11 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { signIn } from "@/auth";
+import { CredentialsForm } from "@/features/auth/components/credentials-form";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -94,41 +93,8 @@ export default async function Login({
               </span>
             </div>
 
-            {/* Formulario */}
-            <form className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Correo</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="tucorreo@ejemplo.com"
-                  className="h-11"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Contraseña</Label>
-                  {!isNew && (
-                    <Link
-                      href="#"
-                      className="text-xs text-primary hover:underline"
-                    >
-                      ¿La olvidaste?
-                    </Link>
-                  )}
-                </div>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  className="h-11"
-                />
-              </div>
-
-              <Button type="button" size="lg" className="h-11 w-full text-base">
-                {isNew ? "Crear cuenta" : "Ingresar"}
-              </Button>
-            </form>
+            {/* Formulario de correo + contraseña */}
+            <CredentialsForm isNew={isNew} />
           </CardContent>
         </Card>
 
