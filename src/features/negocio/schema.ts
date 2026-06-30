@@ -6,6 +6,10 @@ import { z } from "zod";
  * no un update global — y solo cuando se construyan.
  */
 
+// Tipo de aviso que envía el negocio (plantilla de WhatsApp).
+export const avisoModeSchema = z.enum(["MARKETING", "UTILITY"]);
+export type AvisoMode = z.infer<typeof avisoModeSchema>;
+
 // DTO (read)
 export type BusinessDTO = {
   id: string;
@@ -14,6 +18,7 @@ export type BusinessDTO = {
   ownerName: string | null;
   whatsappNumber: string | null;
   reminderLeadDays: number;
+  avisoMode: AvisoMode;
   rewardsEnabled: boolean;
   rewardThreshold: number;
 };
@@ -23,3 +28,7 @@ export const createBusinessInput = z.object({
   name: z.string().trim().min(1, "Escribe el nombre del negocio.").max(60),
 });
 export type CreateBusinessInput = z.infer<typeof createBusinessInput>;
+
+// Update granular: solo el tipo de aviso.
+export const setAvisoModeInput = z.object({ avisoMode: avisoModeSchema });
+export type SetAvisoModeInput = z.infer<typeof setAvisoModeInput>;

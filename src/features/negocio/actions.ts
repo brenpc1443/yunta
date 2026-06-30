@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { createBusinessInput } from "@/features/negocio/schema";
+import type { ActionResult } from "@/lib/action-result";
+import {
+  createBusinessInput,
+  setAvisoModeInput,
+  type SetAvisoModeInput,
+} from "@/features/negocio/schema";
+import { getCurrentBusiness } from "@/features/negocio/api/business";
 
 /**
  * Crea (o renombra) el negocio del usuario autenticado.
@@ -31,4 +37,24 @@ export async function createBusiness(formData: FormData) {
   });
 
   revalidatePath("/inicio");
+}
+
+/** Cambia el tipo de aviso del negocio (MARKETING recomendado / UTILITY barato). */
+export async function setAvisoMode(
+  input: SetAvisoModeInput
+): Promise<ActionResult> {
+  const business = await getCurrentBusiness();
+  if (!business) return { ok: false, error: "Tu sesión expiró. Vuelve a entrar." };
+
+  const parsed = setAvisoModeInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Opción inválida." };
+
+  // Business es la raíz del tenant (no tiene businessId): se scopea por su id.
+  await prisma.business.update({
+    where: { id: business.id },
+    data: { avisoMode: parsed.data.avisoMode },
+  });
+
+  revalidatePath("/avisos");
+  return { ok: true };
 }

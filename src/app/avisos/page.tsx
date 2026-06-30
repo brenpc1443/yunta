@@ -1,64 +1,18 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Send, BellRing, Clock, HelpCircle } from "lucide-react";
+import { ArrowLeft, BellRing, Clock, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
+import { AvisoModeSelector } from "@/features/negocio/components/aviso-mode-selector";
 import { getAvisos } from "@/features/avisos/api/avisos";
+import { AvisoRow } from "@/features/avisos/components/aviso-row";
 import type { AvisoDTO } from "@/features/avisos/schema";
-import { tiempoDesde } from "@/lib/fecha";
-
-const fechaCorta = new Intl.DateTimeFormat("es-PE", {
-  day: "numeric",
-  month: "short",
-});
-
-function AvisoRow({ aviso }: { aviso: AvisoDTO }) {
-  const ultima = tiempoDesde(aviso.lastPurchaseAt);
-  return (
-    <Card size="sm">
-      <CardContent className="space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate font-medium text-foreground">
-              {aviso.name || "Sin nombre"}
-            </p>
-            <p className="truncate text-sm text-muted-foreground">
-              {aviso.phone}
-            </p>
-            {aviso.productName && (
-              <p className="mt-1 truncate text-xs text-muted-foreground">
-                {aviso.productName}
-              </p>
-            )}
-          </div>
-          <div className="shrink-0 text-right">
-            {aviso.estimatedRunoutAt ? (
-              <p className="text-sm font-medium text-foreground">
-                ~{fechaCorta.format(aviso.estimatedRunoutAt)}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">—</p>
-            )}
-            {ultima && (
-              <p className="text-xs text-muted-foreground">Compró {ultima}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Acción de envío: llega con la conexión de WhatsApp (próximo hito). */}
-        <div className="flex items-center justify-between border-t pt-3">
-          <span className="text-xs text-muted-foreground">Conecta WhatsApp</span>
-          <Button type="button" variant="secondary" size="sm" disabled>
-            <Send />
-            Enviar aviso
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+import type { AvisoMode } from "@/features/negocio/schema";
+import { isWhatsappConfigured } from "@/lib/whatsapp";
+import { tenantDb } from "@/lib/tenant-db";
+import { precioPorCliente, formatSoles } from "@/lib/pricing";
 
 function Seccion({
   icon: Icon,
@@ -97,6 +51,17 @@ export default async function AvisosPage() {
   const business = await getCurrentBusiness();
   if (!business) redirect("/inicio");
 
+  const whatsappListo = isWhatsappConfigured();
+  const avisoMode: AvisoMode =
+    business.avisoMode === "UTILITY" ? "UTILITY" : "MARKETING";
+
+  // Precio por cliente según el volumen del negocio (descuento por cantidad).
+  const numClientes = await tenantDb(business.id).customer.count();
+  const precios = {
+    MARKETING: formatSoles(precioPorCliente("MARKETING", numClientes)),
+    UTILITY: formatSoles(precioPorCliente("UTILITY", numClientes)),
+  };
+
   const { porAvisar, proximos, sinCadencia } = await getAvisos();
   const vacio =
     porAvisar.length === 0 &&
@@ -121,6 +86,27 @@ export default async function AvisosPage() {
             Avisos
           </h1>
         </header>
+
+        <p className="mt-2 text-sm text-muted-foreground">
+          Yunta avisa solo a cada cliente, una vez al mes, según sus compras. Tú
+          eliges el estilo del mensaje.
+        </p>
+
+        <AvisoModeSelector
+          mode={avisoMode}
+          numClientes={numClientes}
+          precios={precios}
+          negocio={business.name}
+        />
+
+        {!whatsappListo && (
+          <Card size="sm" className="mt-4">
+            <CardContent className="text-xs text-muted-foreground">
+              Conecta WhatsApp y los avisos empezarán a enviarse solos. Mientras
+              tanto, aquí ves a quién le toca.
+            </CardContent>
+          </Card>
+        )}
 
         {vacio ? (
           <Card className="mt-10">

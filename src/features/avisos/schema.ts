@@ -1,8 +1,10 @@
 /**
- * Tabla derivada: los "avisos" no son una entidad propia todavía (los Reminder
- * se generan cuando se conecte WhatsApp). Aquí solo el DTO de lectura que la
- * pantalla consume, calculado en vivo desde Customer + su última venta.
+ * Los "avisos" se calculan en vivo desde Customer + su última venta (DTO de
+ * lectura). Al enviar, sí se materializa un Reminder (idempotente por día).
  */
+
+import { z } from "zod";
+import { idSchema } from "@/lib/validation";
 
 export type AvisoBucket = "por_avisar" | "proximos" | "sin_cadencia";
 
@@ -24,3 +26,12 @@ export type AvisosResult = {
   proximos: AvisoDTO[];
   sinCadencia: AvisoDTO[];
 };
+
+// Enviar un aviso (la única operación de escritura de esta feature).
+export const enviarAvisoInput = z.object({ customerId: idSchema });
+export type EnviarAvisoInput = z.infer<typeof enviarAvisoInput>;
+
+// Resultado del envío: `already` = ya se le envió hoy (toast informativo, no error).
+export type EnviarAvisoResult =
+  | { ok: true; already?: boolean }
+  | { ok: false; error: string };
