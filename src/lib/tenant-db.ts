@@ -9,7 +9,14 @@ import { prisma } from "@/lib/prisma";
  *
  * `Business` es la raíz (no tiene businessId) -> se consulta con el prisma base.
  */
-const TENANT_MODELS = new Set(["customer", "product", "sale", "reminder", "user"]);
+const TENANT_MODELS = new Set([
+  "customer",
+  "product",
+  "sale",
+  "reminder",
+  "user",
+  "avisoconfig",
+]);
 
 /**
  * El cliente extendido es estructuralmente idéntico al base: solo agregamos una

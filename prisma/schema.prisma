@@ -28,6 +28,11 @@ model Business {
   // How many days before the expected purchase the reminder fires.
   reminderLeadDays Int @default(3)
 
+  // Which template the shop sends as its value heads-up:
+  //   MARKETING (default, recommended) = warm message with prices/options
+  //   UTILITY = stripped, no prices, cheaper but weaker (not recommended)
+  avisoMode String @default("MARKETING")
+
   // Loyalty rewards are opt-in: enabled later, after talking to the business.
   rewardsEnabled  Boolean @default(false)
   rewardThreshold Int     @default(10) // only used when rewardsEnabled is true
@@ -36,11 +41,12 @@ model Business {
   updatedAt DateTime @updatedAt
 
   // One Business has many of each (multi-tenant isolation through businessId)
-  users     User[]
-  customers Customer[]
-  products  Product[]
-  sales     Sale[]
-  reminders Reminder[]
+  users      User[]
+  customers  Customer[]
+  products   Product[]
+  sales      Sale[]
+  reminders  Reminder[]
+  avisoConfig AvisoConfig?
 }
 
 /// A User is a login account that belongs to one Business (shop owner / staff).
@@ -149,6 +155,10 @@ model Reminder {
   whatsappCategory String @default("MARKETING")
 
   messageText String?
+
+  // wamid returned by the WhatsApp Cloud API (maps delivery/read/reply webhooks later).
+  whatsappMessageId String?
+
   createdAt   DateTime @default(now())
 
   // Each Reminder belongs to one Business and one Customer
@@ -158,8 +168,37 @@ model Reminder {
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
+  // Idempotencia: un solo aviso por cliente y día (scheduledFor se guarda a las 00:00).
+  // Evita enviar dos veces si se da clic de más o si entra un cron.
+  @@unique([customerId, scheduledFor])
   @@index([businessId])
-  @@index([customerId])
   @@index([status])
   @@index([scheduledFor])
+}
+
+/// Configuración del aviso que el negocio arma para enviar por WhatsApp (premium).
+/// Una por negocio (su aviso activo). El contenido específico de cada formato va
+/// en `data` (JSON como texto en SQLite -> jsonb en Postgres).
+model AvisoConfig {
+  id String @id @default(cuid())
+
+  // Formato: TEXT_BUTTONS | IMAGE_BUTTONS | CAROUSEL | COUPON
+  format String @default("TEXT_BUTTONS")
+
+  // Plantilla aprobada de Meta que usa este formato.
+  templateName String?
+
+  // Imagen del encabezado que sube el negocio (URL en el storage).
+  headerImageUrl String?
+
+  // Datos propios del formato (JSON): cupón {code,discount,expires},
+  // tarjetas de carrusel, IDs de productos destacados, etc.
+  data String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Una configuración por negocio.
+  businessId String   @unique
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 }

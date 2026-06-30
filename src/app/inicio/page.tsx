@@ -20,15 +20,15 @@ import { getPorAvisarCount } from "@/features/avisos/api/avisos";
 import { OnboardingModal } from "@/features/negocio/components/onboarding-modal";
 import { ChecklistModal } from "@/features/negocio/components/checklist-modal";
 
-// Opciones rápidas (estilo Yape). Productos, Clientes y Avisos navegan;
-// Reportes, Importar y WhatsApp son placeholders (aún sin pantalla).
+// Opciones rápidas (estilo Yape). Productos, Clientes, Avisos y WhatsApp navegan;
+// Reportes e Importar son placeholders (aún sin pantalla).
 const tiles: { label: string; icon: typeof Package; href?: string }[] = [
   { label: "Productos", icon: Package, href: "/productos" },
   { label: "Clientes", icon: Users, href: "/clientes" },
   { label: "Avisos", icon: BellRing, href: "/avisos" },
+  { label: "WhatsApp", icon: MessageCircle, href: "/whatsapp" },
   { label: "Reportes", icon: FileText },
   { label: "Importar", icon: Upload },
-  { label: "WhatsApp", icon: MessageCircle },
 ];
 
 export default async function Inicio() {
