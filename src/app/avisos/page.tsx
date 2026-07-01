@@ -8,6 +8,7 @@ import { getCurrentBusiness } from "@/features/negocio/api/business";
 import { AvisoModeSelector } from "@/features/negocio/components/aviso-mode-selector";
 import { getAvisos } from "@/features/avisos/api/avisos";
 import { AvisoRow } from "@/features/avisos/components/aviso-row";
+import { CronDevPanel } from "@/features/avisos/components/cron-dev-panel";
 import type { AvisoDTO } from "@/features/avisos/schema";
 import type { AvisoMode } from "@/features/negocio/schema";
 import { isWhatsappConfigured } from "@/lib/whatsapp";
@@ -145,6 +146,8 @@ export default async function AvisosPage() {
             />
           </>
         )}
+
+        {process.env.NODE_ENV !== "production" && <CronDevPanel />}
       </div>
     </main>
   );
