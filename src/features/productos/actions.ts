@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getTenantContext } from "@/features/negocio/api/business";
+import { getCurrentBusiness, getTenantContext } from "@/features/negocio/api/business";
 import type { ActionResult } from "@/lib/action-result";
+import { saveUploadedImage } from "@/lib/upload-image";
 import {
   createProductInput,
   updateProductInput,
@@ -14,6 +15,14 @@ import {
 function refresh() {
   revalidatePath("/productos");
   revalidatePath("/inicio");
+  revalidatePath("/whatsapp");
+}
+
+/** Sube la imagen de un producto y devuelve su URL en el storage. */
+export async function uploadProductImage(formData: FormData) {
+  const business = await getCurrentBusiness();
+  if (!business) return { ok: false as const, error: "Tu sesión expiró. Vuelve a entrar." };
+  return saveUploadedImage(formData.get("file"), business.id);
 }
 
 /** Agrega un producto. Precio y cadencia (días) son opcionales. */
@@ -28,7 +37,7 @@ export async function createProduct(
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   }
-  const { name, price, defaultCycleDays } = parsed.data;
+  const { name, price, defaultCycleDays, imageUrl } = parsed.data;
 
   // Evita duplicados (businessId se inyecta solo).
   const exists = await db.product.findFirst({ where: { name } });
@@ -37,7 +46,7 @@ export async function createProduct(
   }
 
   await db.product.create({
-    data: { businessId: business.id, name, price, defaultCycleDays },
+    data: { businessId: business.id, name, price, defaultCycleDays, imageUrl: imageUrl ?? null },
   });
 
   refresh();
@@ -55,12 +64,17 @@ export async function updateProduct(
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   }
-  const { id, price, defaultCycleDays } = parsed.data;
+  const { id, price, defaultCycleDays, imageUrl } = parsed.data;
 
   // updateMany por el scope del tenant (no toca productos de otro negocio).
+  // imageUrl solo se toca si vino en el input (undefined = déjala como está).
   await ctx.db.product.updateMany({
     where: { id },
-    data: { price, defaultCycleDays },
+    data: {
+      price,
+      defaultCycleDays,
+      ...(imageUrl !== undefined ? { imageUrl } : {}),
+    },
   });
 
   refresh();

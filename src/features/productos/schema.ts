@@ -12,8 +12,12 @@ export type ProductDTO = {
   name: string;
   price: number | null;
   defaultCycleDays: number | null; // cadencia base (días) para los avisos
+  imageUrl: string | null; // imagen opcional del producto (para el aviso)
   createdAt: Date;
 };
+
+// URL de la imagen en el storage (o null para "sin imagen").
+const imageUrlSchema = z.string().trim().min(1).nullable();
 
 // Precio: no negativo, o null si no se define.
 const priceSchema = z
@@ -34,14 +38,16 @@ export const createProductInput = z.object({
   name: z.string().trim().min(1, "Escribe el nombre del producto.").max(60),
   price: priceSchema,
   defaultCycleDays: cycleDaysSchema,
+  imageUrl: imageUrlSchema.optional(),
 });
 export type CreateProductInput = z.infer<typeof createProductInput>;
 
-// Editar precio y cadencia (update granular de los atributos editables).
+// Editar precio, cadencia e imagen (update de los atributos editables).
 export const updateProductInput = z.object({
   id: idSchema,
   price: priceSchema,
   defaultCycleDays: cycleDaysSchema,
+  imageUrl: imageUrlSchema.optional(),
 });
 export type UpdateProductInput = z.infer<typeof updateProductInput>;
 

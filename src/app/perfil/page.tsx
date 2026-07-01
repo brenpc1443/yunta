@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { prisma } from "@/lib/prisma";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
 import { ProfileForm } from "@/features/negocio/components/profile-form";
+import { BusinessImagePicker } from "@/features/negocio/components/business-image-picker";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 
 export default async function PerfilPage() {
@@ -47,6 +48,11 @@ export default async function PerfilPage() {
           <h2 className="text-sm font-semibold text-foreground">Tus datos</h2>
           <Card className="mt-3">
             <CardContent className="space-y-4">
+              <div className="space-y-1.5">
+                <span className="text-sm font-medium text-foreground">Imagen del negocio</span>
+                <BusinessImagePicker initial={business.imageUrl} />
+              </div>
+
               <ProfileForm
                 initialName={business.name}
                 initialOwnerName={business.ownerName ?? ""}

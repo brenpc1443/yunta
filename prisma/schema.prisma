@@ -22,6 +22,10 @@ model Business {
   ownerEmail String  @unique
   ownerName  String?
 
+  // Imagen/logo del negocio. Es la imagen POR DEFECTO de los avisos: cuando un
+  // producto no tiene su propia imagen, el aviso usa esta. Se sube en el perfil.
+  imageUrl String?
+
   // Set during the guided onboarding checklist (needed before sending reminders).
   whatsappNumber String?
 
@@ -47,6 +51,7 @@ model Business {
   sales      Sale[]
   reminders  Reminder[]
   avisoConfig AvisoConfig?
+  couponCampaigns CouponCampaign[]
 }
 
 /// A User is a login account that belongs to one Business (shop owner / staff).
@@ -111,6 +116,7 @@ model Customer {
   // One Customer has many Sales and many Reminders
   sales     Sale[]
   reminders Reminder[]
+  couponRecipients CouponRecipient[]
 
   @@unique([businessId, phone]) // phone is unique per business (the customer ID)
   @@index([businessId])
@@ -123,6 +129,7 @@ model Product {
   name      String
   price     Float? // current reference price (optional)
   defaultCycleDays Int? // días estimados que dura el producto (cadencia base de avisos)
+  imageUrl  String? // imagen opcional del producto (se usa en el aviso de WhatsApp)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -193,6 +200,52 @@ model Reminder {
   @@index([businessId])
   @@index([status])
   @@index([scheduledFor])
+}
+
+/// Una campaña de cupón/oferta: promo OPT-IN que el negocio arma y dirige a los
+/// clientes que elige (no toca el flujo de avisos automáticos). Se cobra por
+/// cliente (costo de WhatsApp marketing + margen de Yunta).
+model CouponCampaign {
+  id            String    @id @default(cuid())
+  couponDetail  String // beneficio (ej. "10% de descuento")
+  couponCode    String // código a mostrar (ej. "GAS10")
+  expiresAt     DateTime? // vigencia del cupón (opcional)
+  scheduledFor  DateTime? // null = enviar de inmediato; si no, programado
+  budgetCap     Float? // tope de gasto en soles (opcional)
+  costPerClient Float // snapshot del precio unitario (S/) al crear la campaña
+  recipientCount Int
+  totalCost     Float // recipientCount * costPerClient
+
+  // DRAFT | SCHEDULED | SENDING | SENT | FAILED
+  status String @default("SENT")
+
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  recipients CouponRecipient[]
+
+  @@index([businessId])
+  @@index([status])
+}
+
+/// Un cliente destinatario de una campaña de cupón (para historial y, a futuro,
+/// seguimiento de canje). No lleva businessId: se scopea por su campaña.
+model CouponRecipient {
+  id        String   @id @default(cuid())
+  status    String   @default("PENDING") // PENDING | SENT | FAILED
+  createdAt DateTime @default(now())
+
+  campaignId String
+  campaign   CouponCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([customerId])
 }
 
 /// Configuración del aviso que el negocio arma para enviar por WhatsApp (premium).

@@ -12,6 +12,7 @@ export async function getProducts(): Promise<ProductDTO[]> {
       name: true,
       price: true,
       defaultCycleDays: true,
+      imageUrl: true,
       createdAt: true,
     },
   });

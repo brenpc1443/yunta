@@ -12,10 +12,11 @@ export type SendData = {
   price: string;
   alt: string;
   couponDetail: string;
-  cards: { product: string; price: string }[];
+  // Cada tarjeta puede llevar su propio media id (imagen del producto).
+  cards: { product: string; price: string; mediaId?: string }[];
 };
 
-type Card = { product: string; price: string };
+type Card = { product: string; price: string; mediaId?: string };
 
 type Spec =
   | { kind: "text"; params: (d: SendData) => string[] }
@@ -48,6 +49,21 @@ export function templateNeedsImage(templateName: string): boolean {
   return spec.kind === "image" || spec.kind === "carousel" || (spec.kind === "coupon" && spec.image);
 }
 
+/**
+ * Cómo usa la imagen una plantilla:
+ *  - "single"  = una imagen de header (formato imagen / cupón con imagen)
+ *  - "carousel" = una imagen por tarjeta (un producto por tarjeta)
+ *  - "none"    = sin imagen
+ */
+export function templateImageKind(templateName: string): "none" | "single" | "carousel" {
+  const spec = SEND_SPECS[templateName];
+  if (!spec) return "none";
+  if (spec.kind === "carousel") return "carousel";
+  if (spec.kind === "image") return "single";
+  if (spec.kind === "coupon" && spec.image) return "single";
+  return "none";
+}
+
 const body = (vals: string[]): WaComponent => ({
   type: "body",
   parameters: vals.map((text) => ({ type: "text", text })),
@@ -77,7 +93,8 @@ export function buildSendComponents(
     case "carousel": {
       const cards = d.cards.map((c, i) => ({
         card_index: i,
-        components: [imgHeader(opts.mediaId ?? ""), body(spec.card(c))],
+        // Cada tarjeta usa la imagen de SU producto; si no tiene, cae al respaldo.
+        components: [imgHeader(c.mediaId ?? opts.mediaId ?? ""), body(spec.card(c))],
       }));
       return [body(spec.bubble(d)), { type: "carousel", cards }];
     }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import NextImage from "next/image";
 import { toast } from "sonner";
-import { Pencil, Trash2 } from "lucide-react";
+import { Package, Pencil, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -19,12 +20,14 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { updateProduct, deleteProduct } from "@/features/productos/actions";
 import { parseMoney, parseDays } from "@/features/productos/parse";
+import { ProductImagePicker } from "@/features/productos/components/product-image-picker";
 import type { ProductDTO } from "@/features/productos/schema";
 
 export function ProductoRow({ product }: { product: ProductDTO }) {
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState("");
   const [cycle, setCycle] = useState("");
+  const [image, setImage] = useState<string | null>(product.imageUrl);
   const [priceErr, setPriceErr] = useState<string>();
   const [cycleErr, setCycleErr] = useState<string>();
   const [saving, startSave] = useTransition();
@@ -42,6 +45,7 @@ export function ProductoRow({ product }: { product: ProductDTO }) {
     if (next) {
       setPrice(product.price?.toString() ?? "");
       setCycle(product.defaultCycleDays?.toString() ?? "");
+      setImage(product.imageUrl);
       setPriceErr(undefined);
       setCycleErr(undefined);
     }
@@ -60,6 +64,7 @@ export function ProductoRow({ product }: { product: ProductDTO }) {
         id: product.id,
         price: p.value,
         defaultCycleDays: c.value,
+        imageUrl: image,
       });
       if (res.ok) {
         toast.success("Cambios guardados");
@@ -81,9 +86,27 @@ export function ProductoRow({ product }: { product: ProductDTO }) {
   return (
     <Card size="sm">
       <CardContent className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-medium text-foreground">{product.name}</p>
-          <p className="truncate text-xs text-muted-foreground">{resumen}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          {product.imageUrl ? (
+            <div className="relative size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-foreground/10">
+              <NextImage
+                src={product.imageUrl}
+                alt={product.name}
+                fill
+                sizes="40px"
+                unoptimized
+                className="object-cover"
+              />
+            </div>
+          ) : (
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground ring-1 ring-foreground/10">
+              <Package className="size-4" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="truncate font-medium text-foreground">{product.name}</p>
+            <p className="truncate text-xs text-muted-foreground">{resumen}</p>
+          </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
@@ -144,6 +167,11 @@ export function ProductoRow({ product }: { product: ProductDTO }) {
                   {cycleErr && (
                     <p className="text-xs text-destructive">{cycleErr}</p>
                   )}
+                </div>
+
+                <div className="col-span-2 space-y-1.5">
+                  <Label>Imagen (opcional)</Label>
+                  <ProductImagePicker value={image} onChange={setImage} />
                 </div>
 
                 <DialogFooter className="col-span-2">

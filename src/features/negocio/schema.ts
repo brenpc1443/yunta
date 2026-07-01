@@ -16,6 +16,7 @@ export type BusinessDTO = {
   name: string;
   ownerEmail: string;
   ownerName: string | null;
+  imageUrl: string | null;
   whatsappNumber: string | null;
   reminderLeadDays: number;
   avisoMode: AvisoMode;
@@ -39,3 +40,9 @@ export const updateProfileInput = z.object({
   ownerName: z.string().trim().max(60).optional(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileInput>;
+
+// Update granular: imagen del negocio (URL en el storage, o null para quitarla).
+export const setBusinessImageInput = z.object({
+  imageUrl: z.string().trim().min(1).nullable(),
+});
+export type SetBusinessImageInput = z.infer<typeof setBusinessImageInput>;

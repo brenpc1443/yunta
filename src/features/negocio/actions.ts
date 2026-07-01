@@ -4,11 +4,14 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import type { ActionResult } from "@/lib/action-result";
+import { saveUploadedImage } from "@/lib/upload-image";
 import {
   createBusinessInput,
   setAvisoModeInput,
+  setBusinessImageInput,
   updateProfileInput,
   type SetAvisoModeInput,
+  type SetBusinessImageInput,
   type UpdateProfileInput,
 } from "@/features/negocio/schema";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
@@ -83,5 +86,32 @@ export async function updateBusinessProfile(
 
   revalidatePath("/perfil");
   revalidatePath("/inicio");
+  return { ok: true };
+}
+
+/** Sube la imagen del negocio y devuelve su URL en el storage. */
+export async function uploadBusinessImage(formData: FormData) {
+  const business = await getCurrentBusiness();
+  if (!business) return { ok: false as const, error: "Tu sesión expiró. Vuelve a entrar." };
+  return saveUploadedImage(formData.get("file"), business.id);
+}
+
+/** Fija (o quita) la imagen del negocio, que es la imagen por defecto de los avisos. */
+export async function setBusinessImage(
+  input: SetBusinessImageInput
+): Promise<ActionResult> {
+  const business = await getCurrentBusiness();
+  if (!business) return { ok: false, error: "Tu sesión expiró. Vuelve a entrar." };
+
+  const parsed = setBusinessImageInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Imagen inválida." };
+
+  await prisma.business.update({
+    where: { id: business.id },
+    data: { imageUrl: parsed.data.imageUrl },
+  });
+
+  revalidatePath("/perfil");
+  revalidatePath("/whatsapp");
   return { ok: true };
 }

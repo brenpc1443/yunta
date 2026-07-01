@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { createProduct } from "@/features/productos/actions";
 import { parseMoney, parseDays } from "@/features/productos/parse";
+import { ProductImagePicker } from "@/features/productos/components/product-image-picker";
 
 type Errors = { name?: string; price?: string; cycle?: string };
 
@@ -16,6 +17,7 @@ export function ProductoForm() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [cycle, setCycle] = useState("");
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [pending, startTransition] = useTransition();
 
@@ -47,12 +49,14 @@ export function ProductoForm() {
         name: trimmedName,
         price: p.value,
         defaultCycleDays: c.value,
+        imageUrl,
       });
       if (res.ok) {
         toast.success("Producto agregado");
         setName("");
         setPrice("");
         setCycle("");
+        setImageUrl(null);
         setErrors({});
       } else {
         toast.error(res.error);
@@ -130,6 +134,14 @@ export function ProductoForm() {
                 <p className="text-xs text-destructive">{errors.cycle}</p>
               )}
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Imagen (opcional)</Label>
+            <ProductImagePicker value={imageUrl} onChange={setImageUrl} />
+            <p className="text-xs text-muted-foreground">
+              Se usa en el aviso de WhatsApp de este producto.
+            </p>
           </div>
 
           <Button type="submit" size="lg" disabled={pending} className="w-full">

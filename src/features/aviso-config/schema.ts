@@ -26,7 +26,9 @@ export type PreviewData = {
   alt: string;
   couponDetail: string;
   couponCode: string;
-  cards: { product: string; price: string }[];
+  // Imagen del producto del mensaje (o respaldo del negocio); null = sin imagen.
+  productImage: string | null;
+  cards: { product: string; price: string; imageUrl: string | null }[];
 };
 
 type SimpleVariant = {
@@ -159,23 +161,17 @@ export const FORMATS: {
   { key: "COUPON", label: "Cupón / oferta", desc: "Un código o promoción.", needsImage: false },
 ];
 
-// Datos editables guardados (JSON) según el formato.
+// Datos editables guardados (JSON). Hoy lo único que edita el negocio es el
+// cupón; el resto (formato/tono/variables) lo decide la IA por cliente.
+// `variant`/`featuredProductIds` quedan por compatibilidad de datos previos.
 export const avisoConfigDataSchema = z.object({
   variant: z.string().optional(),
   couponCode: z.string().trim().max(20).optional(),
   couponDetail: z.string().trim().max(60).optional(),
+  couponActive: z.boolean().optional(),
   featuredProductIds: z.array(idSchema).max(10).optional(),
 });
 export type AvisoConfigData = z.infer<typeof avisoConfigDataSchema>;
-
-// Guardar la configuración del aviso.
-export const saveAvisoConfigInput = z.object({
-  format: avisoFormatSchema,
-  templateName: z.string().min(1),
-  headerImageUrl: z.string().nullable().optional(),
-  data: avisoConfigDataSchema,
-});
-export type SaveAvisoConfigInput = z.infer<typeof saveAvisoConfigInput>;
 
 // DTO de lectura.
 export type AvisoConfigDTO = {

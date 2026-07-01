@@ -19,6 +19,7 @@ import { getTenantContext } from "@/features/negocio/api/business";
 import { getPorAvisarCount } from "@/features/avisos/api/avisos";
 import { OnboardingModal } from "@/features/negocio/components/onboarding-modal";
 import { ChecklistModal } from "@/features/negocio/components/checklist-modal";
+import { WhatsappTile } from "@/features/negocio/components/whatsapp-tile";
 
 // Opciones rápidas (estilo Yape). Productos, Clientes, Avisos y WhatsApp navegan;
 // Reportes e Importar son placeholders (aún sin pantalla).
@@ -70,6 +71,8 @@ export default async function Inicio() {
   const pending = checklist.filter((c) => !c.done).length;
 
   const initial = (business.name.trim()[0] ?? "Y").toUpperCase();
+  // Premium = estilo "Aviso con precios y opciones". Habilita el apartado WhatsApp.
+  const isPremium = business.avisoMode !== "UTILITY";
 
   return (
     <main className="relative flex flex-1 flex-col overflow-x-hidden bg-[#FAF7F2]">
@@ -92,18 +95,16 @@ export default async function Inicio() {
               <Search className="size-4 shrink-0" />
               <span className="truncate">Buscar cliente o producto</span>
             </div>
+            {/* Campana = notificaciones propias de la app (próximamente).
+                No se conecta con Avisos: eso vive en su tile/pantalla. */}
             <Button
               variant="outline"
               size="icon"
-              aria-label="Avisos"
-              nativeButton={false}
-              render={<Link href="/avisos" />}
-              className="relative size-10 rounded-full"
+              aria-label="Notificaciones (próximamente)"
+              disabled
+              className="size-10 rounded-full"
             >
               <Bell />
-              {porAvisarCount > 0 && (
-                <span className="absolute right-1 top-1 size-2 rounded-full bg-brand-orange" />
-              )}
             </Button>
           </header>
 
@@ -121,6 +122,12 @@ export default async function Inicio() {
               const badge = label === "Avisos" ? porAvisarCount : 0;
               const className =
                 "flex flex-col items-center gap-2 rounded-2xl bg-card p-3 ring-1 ring-foreground/10 transition-colors hover:ring-primary/40";
+              // WhatsApp es premium: tile propio con candado/diálogo si no lo es.
+              if (label === "WhatsApp") {
+                return (
+                  <WhatsappTile key={label} premium={isPremium} className={className} />
+                );
+              }
               const inner = (
                 <>
                   <div className="relative flex size-11 items-center justify-center rounded-2xl bg-brand-orange/10 text-brand-orange">

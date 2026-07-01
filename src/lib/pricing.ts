@@ -36,3 +36,20 @@ export function precioPorCliente(mode: AvisoMode, numClientes: number): number {
 export function formatSoles(n: number): string {
   return `S/ ${n.toFixed(2)}`;
 }
+
+/**
+ * Precio por cliente de una CAMPAÑA de cupón (promo opt-in, aparte del aviso
+ * mensual). Cubre el mensaje de WhatsApp marketing (~S/0.2339) + margen de Yunta.
+ * Fijo y transparente ("10 clientes = S/3.50").
+ */
+export const COUPON_PRICE_PER_CLIENT = 0.35;
+
+/** Costo total de una campaña de cupón para N clientes. */
+export function couponCampaignCost(numRecipients: number): number {
+  return numRecipients * COUPON_PRICE_PER_CLIENT;
+}
+
+/** Máximo de clientes que caben en un tope de presupuesto (soles). */
+export function maxRecipientsForBudget(budgetSoles: number): number {
+  return Math.floor(budgetSoles / COUPON_PRICE_PER_CLIENT);
+}

@@ -47,7 +47,7 @@ export async function runReminderCron(
   const endOfToday = addDays(startOfDay(new Date()), 1);
 
   const businesses = await prisma.business.findMany({
-    select: { id: true, name: true, ownerName: true },
+    select: { id: true, name: true, ownerName: true, imageUrl: true },
   });
 
   for (const business of businesses) {
