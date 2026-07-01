@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { WaChat, WaBubble, WaCoupon } from "@/components/wa-preview";
 import { createCampaign } from "@/features/cupones/actions";
 import type { CouponClientDTO } from "@/features/cupones/schema";
 
@@ -144,6 +145,18 @@ export function CampaignBuilder({
               className="h-11"
             />
           </div>
+        </div>
+
+        {/* Preview del mensaje del cupón (ejemplo con un cliente) */}
+        <div>
+          <p className="mb-1.5 text-xs text-muted-foreground">Así le llegará al cliente</p>
+          <WaChat>
+            <WaBubble sender={negocio}>
+              Hola Rosa 👋 De parte de {negocio}: {detail.trim() || "tu beneficio"}. Muestra este
+              código al pedir.
+              <WaCoupon code={code.trim() || "GAS10"} />
+            </WaBubble>
+          </WaChat>
         </div>
       </section>
 

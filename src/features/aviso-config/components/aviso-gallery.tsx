@@ -1,5 +1,5 @@
-import NextImage from "next/image";
 import { Lock } from "lucide-react";
+import { WaChat, WaBubble, WaImage, WaButtons } from "@/components/wa-preview";
 import {
   TEXT_VARIANTS,
   IMAGE_VARIANTS,
@@ -13,55 +13,14 @@ function soles(n: number | null | undefined): string {
   return n == null ? "S/ —" : `S/ ${n.toFixed(2)}`;
 }
 
-function Seal() {
+/** Encabezado de cada ejemplo: formato + tono. */
+function Tag({ format, tone }: { format: string; tone: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-      <Lock className="size-3" /> Ejemplo · no editable
-    </span>
-  );
-}
-
-function Bubble({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl bg-[#e7f3ea] p-3">
-      <div className="rounded-lg rounded-tl-sm bg-white p-2.5 shadow-sm ring-1 ring-foreground/5">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function HeaderImg({ url }: { url: string | null }) {
-  if (!url) return null;
-  return (
-    <div className="mb-1.5 overflow-hidden rounded-md">
-      <NextImage
-        src={url}
-        alt="Ejemplo"
-        width={320}
-        height={160}
-        unoptimized
-        className="h-24 w-full bg-foreground/5 object-contain"
-      />
-    </div>
-  );
-}
-
-/** Card de ejemplo con etiqueta de formato/tono, el sello y la burbuja. */
-function ExampleCard({
-  tag,
-  children,
-}: {
-  tag: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="w-[248px] shrink-0 space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-foreground">{tag}</span>
-        <Seal />
-      </div>
-      {children}
+    <div className="mb-2 flex items-center gap-2">
+      <span className="rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-semibold text-foreground">
+        {format}
+      </span>
+      <span className="text-[11px] text-muted-foreground">{tone}</span>
     </div>
   );
 }
@@ -85,9 +44,10 @@ export function AvisoGallery({
     couponDetail: "10% de descuento",
     couponCode: "GAS10",
     productImage: showcase?.imageUrl ?? businessImage,
-    cards: (products.length ? products.slice(0, 3) : [{ name: "Tu producto", price: null, imageUrl: null }]).map(
-      (p) => ({ product: p.name, price: soles(p.price), imageUrl: p.imageUrl ?? businessImage })
-    ),
+    cards: (products.length
+      ? products.slice(0, 3)
+      : [{ name: "Tu producto", price: null, imageUrl: null }]
+    ).map((p) => ({ product: p.name, price: soles(p.price), imageUrl: p.imageUrl ?? businessImage })),
   };
 
   const text = TEXT_VARIANTS[0];
@@ -99,57 +59,64 @@ export function AvisoGallery({
       <h2 className="text-sm font-semibold text-foreground">
         Ejemplos con tu producto más vendido
       </h2>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        Yunta elige el formato y el tono para cada cliente. Hay 3 tonos por
-        formato. Esto es solo una muestra.
-      </p>
+      {/* Nota global: no se editan; la IA elige por cliente. */}
+      <div className="mt-1 flex items-start gap-1.5 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+        <Lock className="mt-0.5 size-3.5 shrink-0" />
+        <span>
+          Estos mensajes no se editan. Yunta elige el formato y el tono para cada
+          cliente (hay 3 tonos por formato). Es solo una muestra — cada cliente
+          recibe el suyo.
+        </span>
+      </div>
 
-      <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
-        <ExampleCard tag={`Texto · ${text.label}`}>
-          <Bubble>
-            <p className="text-[11px] font-semibold text-emerald-700">{d.business}</p>
-            <p className="mt-0.5 whitespace-pre-line text-[13px] leading-snug text-foreground">
+      <div className="mt-4 space-y-5">
+        {/* Texto */}
+        <div>
+          <Tag format="Texto" tone={text.label} />
+          <WaChat>
+            <WaBubble sender={d.business}>
               {text.body(d)}
-            </p>
-          </Bubble>
-        </ExampleCard>
+              <WaButtons labels={text.buttons} />
+            </WaBubble>
+          </WaChat>
+        </div>
 
-        <ExampleCard tag={`Imagen · ${image.label}`}>
-          <Bubble>
-            <HeaderImg url={d.productImage} />
-            <p className="text-[11px] font-semibold text-emerald-700">{d.business}</p>
-            <p className="mt-0.5 whitespace-pre-line text-[13px] leading-snug text-foreground">
+        {/* Imagen */}
+        <div>
+          <Tag format="Imagen" tone={image.label} />
+          <WaChat>
+            <WaBubble sender={d.business}>
+              <WaImage url={d.productImage} />
               {image.body(d)}
-            </p>
-          </Bubble>
-        </ExampleCard>
+              <WaButtons labels={image.buttons} />
+            </WaBubble>
+          </WaChat>
+        </div>
 
-        <ExampleCard tag="Carrusel">
-          <Bubble>
-            <p className="text-[11px] font-semibold text-emerald-700">{d.business}</p>
-            <p className="mt-0.5 text-[13px] leading-snug text-foreground">
-              {carousel.bubble(d)}
-            </p>
-            <div className="mt-2 flex gap-2 overflow-x-auto">
+        {/* Carrusel */}
+        <div>
+          <Tag format="Carrusel" tone={carousel.label} />
+          <WaChat>
+            <WaBubble sender={d.business}>{carousel.bubble(d)}</WaBubble>
+            <div className="flex gap-2 overflow-x-auto pb-1">
               {d.cards.map((c, i) => (
                 <div
                   key={i}
-                  className="w-[150px] shrink-0 rounded-lg bg-white p-2 ring-1 ring-foreground/5"
+                  className="w-[150px] shrink-0 rounded-xl bg-white p-2 shadow-sm ring-1 ring-black/5"
                 >
-                  <HeaderImg url={c.imageUrl} />
+                  <WaImage url={c.imageUrl} />
                   <p className="text-[12px] leading-snug text-foreground">
                     {carousel.cardBody(c)}
                   </p>
+                  <div className="mt-1.5 rounded-lg bg-white py-1 text-center text-[12px] font-medium text-sky-600 ring-1 ring-black/5">
+                    {carousel.button}
+                  </div>
                 </div>
               ))}
             </div>
-          </Bubble>
-        </ExampleCard>
+          </WaChat>
+        </div>
       </div>
-
-      <p className="mt-1 text-xs text-muted-foreground">
-        Cada cliente recibe un mensaje distinto, hecho para él.
-      </p>
     </section>
   );
 }
