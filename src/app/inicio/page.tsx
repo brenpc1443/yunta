@@ -77,11 +77,17 @@ export default async function Inicio() {
         <div className="mx-auto w-full max-w-md">
           {/* Barra superior */}
           <header className="flex items-center gap-2">
-            <Avatar className="size-10">
-              <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">
-                {initial}
-              </AvatarFallback>
-            </Avatar>
+            <Link
+              href="/perfil"
+              aria-label="Perfil"
+              className="rounded-full outline-none ring-primary/40 focus-visible:ring-2"
+            >
+              <Avatar className="size-10">
+                <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">
+                  {initial}
+                </AvatarFallback>
+              </Avatar>
+            </Link>
             <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-card px-4 text-sm text-muted-foreground ring-1 ring-foreground/10">
               <Search className="size-4 shrink-0" />
               <span className="truncate">Buscar cliente o producto</span>

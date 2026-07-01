@@ -50,7 +50,7 @@ export function CredentialsForm({ isNew }: { isNew: boolean }) {
         <div className="flex items-center justify-between">
           <Label htmlFor="password">Contraseña</Label>
           {!isNew && (
-            <Link href="#" className="text-xs text-primary hover:underline">
+            <Link href="/recuperar" className="text-xs text-primary hover:underline">
               ¿La olvidaste?
             </Link>
           )}

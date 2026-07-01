@@ -21,3 +21,25 @@ export const registerSchema = loginSchema.extend({
     .max(60),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+// Regla única de contraseña nueva (reutilizada por reset y cambio).
+const newPasswordRule = z
+  .string()
+  .min(8, "La contraseña debe tener al menos 8 caracteres.");
+
+// Recuperación: paso 1 (pedir el enlace por correo).
+export const requestResetSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Correo inválido."),
+});
+export type RequestResetInput = z.infer<typeof requestResetSchema>;
+
+// Recuperación: paso 2 (nueva contraseña; el token viaja en el enlace y se valida aparte).
+export const resetPasswordSchema = z.object({ password: newPasswordRule });
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+// Cambio de contraseña con sesión iniciada (pide la actual).
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Escribe tu contraseña actual."),
+  newPassword: newPasswordRule,
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

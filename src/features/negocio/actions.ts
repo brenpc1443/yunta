@@ -7,7 +7,9 @@ import type { ActionResult } from "@/lib/action-result";
 import {
   createBusinessInput,
   setAvisoModeInput,
+  updateProfileInput,
   type SetAvisoModeInput,
+  type UpdateProfileInput,
 } from "@/features/negocio/schema";
 import { getCurrentBusiness } from "@/features/negocio/api/business";
 
@@ -56,5 +58,30 @@ export async function setAvisoMode(
   });
 
   revalidatePath("/avisos");
+  return { ok: true };
+}
+
+/** Actualiza los datos del perfil: nombre del negocio y del dueño. */
+export async function updateBusinessProfile(
+  input: UpdateProfileInput
+): Promise<ActionResult> {
+  const business = await getCurrentBusiness();
+  if (!business) return { ok: false, error: "Tu sesión expiró. Vuelve a entrar." };
+
+  const parsed = updateProfileInput.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
+  }
+
+  await prisma.business.update({
+    where: { id: business.id },
+    data: {
+      name: parsed.data.name,
+      ownerName: parsed.data.ownerName?.trim() || null,
+    },
+  });
+
+  revalidatePath("/perfil");
+  revalidatePath("/inicio");
   return { ok: true };
 }

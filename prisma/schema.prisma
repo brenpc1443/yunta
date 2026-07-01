@@ -62,7 +62,26 @@ model User {
   businessId String
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
+  // Password reset tokens issued for this account (forgot-password flow).
+  passwordResetTokens PasswordResetToken[]
+
   @@index([businessId])
+}
+
+/// A single-use token for the "forgot password" flow. Only the SHA-256 hash of
+/// the token is stored (never the plaintext); the plaintext travels in the reset
+/// link. Expires and is invalidated after use.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique // sha-256 del token en claro (el claro va solo en el enlace)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 /// A Customer is an end client of the Business (the person who buys the gas, etc.).

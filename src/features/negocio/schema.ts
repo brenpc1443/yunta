@@ -32,3 +32,10 @@ export type CreateBusinessInput = z.infer<typeof createBusinessInput>;
 // Update granular: solo el tipo de aviso.
 export const setAvisoModeInput = z.object({ avisoMode: avisoModeSchema });
 export type SetAvisoModeInput = z.infer<typeof setAvisoModeInput>;
+
+// Update granular: datos del perfil (nombre del negocio + nombre del dueño).
+export const updateProfileInput = z.object({
+  name: z.string().trim().min(1, "Escribe el nombre del negocio.").max(60),
+  ownerName: z.string().trim().max(60).optional(),
+});
+export type UpdateProfileInput = z.infer<typeof updateProfileInput>;
