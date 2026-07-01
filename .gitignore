@@ -49,3 +49,7 @@ next-env.d.ts
 
 # Imagenes subidas por los negocios (runtime)
 /public/uploads/
+
+# dev helpers
+_devserver.log
+_*_tmp.mjs

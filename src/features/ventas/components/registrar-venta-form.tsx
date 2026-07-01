@@ -30,7 +30,7 @@ export function RegistrarVentaForm({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Selected | null>(null);
   const [adding, setAdding] = useState(false);
-  const [phoneRest, setPhoneRest] = useState(""); // los 8 dígitos después del 9
+  const [phone, setPhone] = useState(""); // número completo (9 dígitos)
   const [newName, setNewName] = useState("");
   const [phoneError, setPhoneError] = useState<string>();
 
@@ -55,8 +55,8 @@ export function RegistrarVentaForm({
     : customers;
 
   function useNewCustomer() {
-    // El número siempre empieza con 9 (prefijo fijo) + 8 dígitos.
-    const result = peruPhoneSchema.safeParse(`9${phoneRest}`);
+    // La validación exige 9 dígitos que empiecen con 9 (peruPhoneSchema).
+    const result = peruPhoneSchema.safeParse(phone);
     if (!result.success) {
       setPhoneError(result.error.issues[0]?.message ?? "Número inválido.");
       return;
@@ -119,9 +119,9 @@ export function RegistrarVentaForm({
           ) : adding ? (
             <div className="space-y-2">
               <PhoneInput
-                value={phoneRest}
-                onChange={(rest) => {
-                  setPhoneRest(rest);
+                value={phone}
+                onChange={(next) => {
+                  setPhone(next);
                   setPhoneError(undefined);
                 }}
                 invalid={!!phoneError}

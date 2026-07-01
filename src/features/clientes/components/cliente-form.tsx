@@ -13,12 +13,12 @@ import { createCustomer } from "@/features/clientes/actions";
 
 export function ClienteForm() {
   const [name, setName] = useState("");
-  const [phoneRest, setPhoneRest] = useState("");
+  const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
   function onSubmit() {
-    const result = peruPhoneSchema.safeParse(`9${phoneRest}`);
+    const result = peruPhoneSchema.safeParse(phone);
     if (!result.success) {
       setPhoneError(result.error.issues[0]?.message ?? "Número inválido.");
       return;
@@ -32,7 +32,7 @@ export function ClienteForm() {
       if (res.ok) {
         toast.success("Cliente agregado");
         setName("");
-        setPhoneRest("");
+        setPhone("");
         setPhoneError(undefined);
       } else {
         toast.error(res.error);
@@ -57,9 +57,9 @@ export function ClienteForm() {
             <Label htmlFor="phone">Celular</Label>
             <PhoneInput
               id="phone"
-              value={phoneRest}
-              onChange={(rest) => {
-                setPhoneRest(rest);
+              value={phone}
+              onChange={(next) => {
+                setPhone(next);
                 setPhoneError(undefined);
               }}
               invalid={!!phoneError}
