@@ -1,8 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // better-sqlite3 es un módulo nativo: que Next no intente empaquetarlo.
-  serverExternalPackages: ["better-sqlite3", "@prisma/adapter-better-sqlite3"],
+  experimental: {
+    serverActions: {
+      // Las imágenes de productos/logo se suben por server action; el default es
+      // 1 MB. Subimos el límite (el máx. real de subida en Vercel es 4.5 MB).
+      bodySizeLimit: "5mb",
+    },
+  },
 };
 
 export default nextConfig;

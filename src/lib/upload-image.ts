@@ -9,7 +9,7 @@ import { getImageStorage } from "@/lib/storage";
 export type UploadResult = { ok: true; url: string } | { ok: false; error: string };
 
 const ALLOWED = ["image/png", "image/jpeg", "image/webp"];
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024; // 4 MB: bajo el límite real de subida de Vercel (4.5 MB)
 
 export async function saveUploadedImage(
   file: unknown,
@@ -22,7 +22,7 @@ export async function saveUploadedImage(
     return { ok: false, error: "Formato no válido. Usa PNG, JPG o WEBP." };
   }
   if (file.size > MAX_BYTES) {
-    return { ok: false, error: "La imagen pesa demasiado (máx. 5 MB)." };
+    return { ok: false, error: "La imagen pesa demasiado (máx. 4 MB)." };
   }
 
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";

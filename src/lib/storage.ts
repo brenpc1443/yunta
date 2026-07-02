@@ -1,6 +1,7 @@
 import { writeFile, mkdir, readFile } from "fs/promises";
 import { randomUUID } from "crypto";
 import path from "path";
+import { put } from "@vercel/blob";
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -45,8 +46,32 @@ class LocalImageStorage implements ImageStorage {
   }
 }
 
-// TODO (producción): SupabaseImageStorage / S3ImageStorage leyendo keys del .env.
-// Se selecciona aquí según STORAGE_PROVIDER cuando se configure el despliegue.
+// Producción: Vercel Blob. Guarda en <businessId>/<uuid>.<ext> y devuelve una
+// URL pública HTTPS. Es pública a propósito: el navegador la muestra (miniaturas,
+// logo) y WhatsApp la descarga al enviar el aviso. El aislamiento por negocio
+// vive en la app (solo el negocio gestiona sus registros vía tenantDb); las URLs
+// no son adivinables (llevan sufijo aleatorio del store).
+class VercelBlobImageStorage implements ImageStorage {
+  async save(bytes: Buffer, opts: { businessId: string; ext: string }): Promise<SavedImage> {
+    const mime = MIME_BY_EXT[opts.ext] ?? "image/png";
+    const key = `${opts.businessId}/${randomUUID()}.${opts.ext}`;
+    const { url } = await put(key, bytes, { access: "public", contentType: mime });
+    return { url };
+  }
+
+  async read(url: string): Promise<{ bytes: Buffer; mime: string }> {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`No se pudo leer la imagen (HTTP ${res.status}).`);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    const ext = (url.split(".").pop() ?? "").toLowerCase().split("?")[0];
+    const mime = res.headers.get("content-type") ?? MIME_BY_EXT[ext] ?? "image/png";
+    return { bytes, mime };
+  }
+}
+
+// Selección por entorno: si hay token de Vercel Blob (en producción), usa la nube;
+// si no (dev local), guarda en public/uploads. Sin flags que configurar.
 export function getImageStorage(): ImageStorage {
+  if (process.env.BLOB_READ_WRITE_TOKEN) return new VercelBlobImageStorage();
   return new LocalImageStorage();
 }
