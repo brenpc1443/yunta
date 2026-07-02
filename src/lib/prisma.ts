@@ -1,17 +1,18 @@
 import { PrismaClient } from "@/generated/prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaNeon } from "@prisma/adapter-neon";
 
 // Singleton: evita crear múltiples instancias de Prisma en desarrollo (hot reload).
 const globalForPrisma = globalThis as unknown as {
   prisma?: InstanceType<typeof PrismaClient>;
 };
 
-// Prisma 7 usa driver adapters; para SQLite local: better-sqlite3.
+// Prisma 7 usa driver adapters; en producción/nube: Neon (Postgres serverless).
+// La app usa la conexión POOLED (DATABASE_URL). Las migraciones usan DIRECT_URL (prisma.config.ts).
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    adapter: new PrismaBetterSqlite3({
-      url: process.env.DATABASE_URL ?? "file:./dev.db",
+    adapter: new PrismaNeon({
+      connectionString: process.env.DATABASE_URL,
     }),
   });
 
