@@ -91,6 +91,39 @@ export async function registrarVenta(input: CreateSaleInput) {
     data: { lastPurchaseAt: saleDate, avgCycleDays, nextReminderAt },
   });
 
+  // --- Cadencia POR PRODUCTO (motor de mensajes) ---
+  // Gas y agua tienen ritmos distintos para el MISMO cliente, así que además de
+  // la cadencia del cliente aprendemos y agendamos una por (cliente × producto).
+  if (productId) {
+    const productSales = await db.sale.findMany({
+      where: { customerId, productId },
+      select: { saleDate: true },
+    });
+    const productAvg = computeAvgCycleDays(productSales.map((s) => s.saleDate));
+    const productCycle = resolveCycleDays(productAvg, productDefaultCycleDays);
+    const productNext = computeNextReminderAt(
+      saleDate,
+      productCycle,
+      business.reminderLeadDays
+    );
+    await db.productCadence.upsert({
+      where: { customerId_productId: { customerId, productId } },
+      update: {
+        avgCycleDays: productAvg,
+        lastPurchaseAt: saleDate,
+        nextReminderAt: productNext,
+      },
+      create: {
+        businessId: business.id,
+        customerId,
+        productId,
+        avgCycleDays: productAvg,
+        lastPurchaseAt: saleDate,
+        nextReminderAt: productNext,
+      },
+    });
+  }
+
   revalidatePath("/inicio");
   revalidatePath("/ventas/nueva");
   return { ok: true as const };

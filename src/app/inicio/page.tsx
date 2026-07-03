@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
   Search,
-  Bell,
   Package,
   Users,
   BellRing,
@@ -20,6 +19,8 @@ import { getPorAvisarCount } from "@/features/avisos/api/avisos";
 import { OnboardingModal } from "@/features/negocio/components/onboarding-modal";
 import { ChecklistModal } from "@/features/negocio/components/checklist-modal";
 import { WhatsappTile } from "@/features/negocio/components/whatsapp-tile";
+import { getPendingNotifications } from "@/features/notificaciones/api/notifications";
+import { NotificationsBell } from "@/features/notificaciones/components/notifications-bell";
 
 // Opciones rápidas (estilo Yape). Productos, Clientes, Avisos y WhatsApp navegan;
 // Reportes e Importar son placeholders (aún sin pantalla).
@@ -42,11 +43,13 @@ export default async function Inicio() {
   }
   const { business, db } = ctx;
 
-  const [productsCount, salesCount, porAvisarCount] = await Promise.all([
-    db.product.count({}),
-    db.sale.count({}),
-    getPorAvisarCount(),
-  ]);
+  const [productsCount, salesCount, porAvisarCount, notifications] =
+    await Promise.all([
+      db.product.count({}),
+      db.sale.count({}),
+      getPorAvisarCount(),
+      getPendingNotifications(),
+    ]);
 
   const checklist = [
     {
@@ -95,17 +98,9 @@ export default async function Inicio() {
               <Search className="size-4 shrink-0" />
               <span className="truncate">Buscar cliente o producto</span>
             </div>
-            {/* Campana = notificaciones propias de la app (próximamente).
-                No se conecta con Avisos: eso vive en su tile/pantalla. */}
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Notificaciones (próximamente)"
-              disabled
-              className="size-10 rounded-full"
-            >
-              <Bell />
-            </Button>
+            {/* Campana = notificaciones para el dueño (hoy: win-back de clientes
+                en riesgo). No se conecta con Avisos: eso vive en su tile/pantalla. */}
+            <NotificationsBell notifications={notifications} />
           </header>
 
           {/* Saludo */}

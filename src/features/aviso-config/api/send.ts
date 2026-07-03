@@ -173,7 +173,7 @@ async function stopNagging(db: TenantDb, customerId: string): Promise<void> {
 export async function sendAvisoParaCliente(
   ctx: AvisoSendCtx,
   customerId: string,
-  opts: { dryRun?: boolean } = {}
+  opts: { dryRun?: boolean; intent?: string; category?: string } = {}
 ): Promise<AvisoSendResult> {
   const { db, business } = ctx;
 
@@ -235,7 +235,8 @@ export async function sendAvisoParaCliente(
         customerId: customer.id,
         scheduledFor: today,
         status: "SCHEDULED",
-        whatsappCategory: "MARKETING",
+        whatsappCategory: opts.category ?? "MARKETING",
+        intent: opts.intent ?? null,
         messageText: templateName,
       },
     }));

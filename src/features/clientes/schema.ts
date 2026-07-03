@@ -10,7 +10,7 @@ import { idSchema, peruPhoneSchema } from "@/lib/validation";
 export type ClienteDTO = {
   id: string;
   name: string | null;
-  phone: string;
+  phone: string | null; // opcional: clientes importados del cuaderno pueden no tener número aún
   lastPurchaseAt: Date | null;
 };
 

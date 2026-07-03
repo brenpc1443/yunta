@@ -17,6 +17,8 @@ const TENANT_MODELS = new Set([
   "user",
   "avisoconfig",
   "couponcampaign",
+  "productcadence",
+  "notification",
 ]);
 
 /**

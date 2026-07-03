@@ -17,7 +17,7 @@ export function AvisoRow({ aviso }: { aviso: AvisoDTO }) {
           <p className="truncate font-medium text-foreground">
             {aviso.name || "Sin nombre"}
           </p>
-          <p className="truncate text-sm text-muted-foreground">{aviso.phone}</p>
+          <p className="truncate text-sm text-muted-foreground">{aviso.phone || "Sin número"}</p>
           {aviso.productName && (
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {aviso.productName}

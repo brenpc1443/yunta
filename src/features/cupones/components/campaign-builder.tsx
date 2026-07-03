@@ -49,7 +49,7 @@ export function CampaignBuilder({
     const q = search.trim().toLowerCase();
     if (!q) return clients;
     return clients.filter(
-      (c) => (c.name ?? "").toLowerCase().includes(q) || c.phone.includes(q)
+      (c) => (c.name ?? "").toLowerCase().includes(q) || (c.phone ?? "").includes(q)
     );
   }, [clients, search]);
 
@@ -222,7 +222,7 @@ export function CampaignBuilder({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">
-                      {c.name || c.phone}
+                      {c.name || c.phone || "Sin número"}
                     </span>
                     <span className="block text-xs text-muted-foreground">
                       {c.salesCount} {c.salesCount === 1 ? "compra" : "compras"}

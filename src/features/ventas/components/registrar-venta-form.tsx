@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { registrarVenta } from "@/features/ventas/actions";
 import { peruPhoneSchema } from "@/lib/validation";
 
-type Customer = { id: string; phone: string; name: string | null };
+type Customer = { id: string; phone: string | null; name: string | null };
 type Product = { id: string; name: string; price: number | null };
 type Selected = { id?: string; phone: string; name?: string };
 
@@ -50,7 +50,7 @@ export function RegistrarVentaForm({
     ? customers.filter(
         (c) =>
           (c.name ?? "").toLowerCase().includes(query.toLowerCase()) ||
-          c.phone.includes(query.trim())
+          (c.phone ?? "").includes(query.trim())
       )
     : customers;
 
@@ -105,7 +105,7 @@ export function RegistrarVentaForm({
                 <p className="truncate text-sm font-medium text-foreground">
                   {selected.name || "Sin nombre"}
                 </p>
-                <p className="text-xs text-muted-foreground">{selected.phone}</p>
+                <p className="text-xs text-muted-foreground">{selected.phone || "Sin número"}</p>
               </div>
               <Button
                 type="button"
@@ -173,7 +173,7 @@ export function RegistrarVentaForm({
                       onClick={() =>
                         setSelected({
                           id: c.id,
-                          phone: c.phone,
+                          phone: c.phone ?? "",
                           name: c.name ?? undefined,
                         })
                       }
@@ -183,7 +183,7 @@ export function RegistrarVentaForm({
                         {c.name || "Sin nombre"}
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {c.phone}
+                        {c.phone || "Sin número"}
                       </span>
                     </button>
                   ))}

@@ -52,6 +52,8 @@ model Business {
   reminders  Reminder[]
   avisoConfig AvisoConfig?
   couponCampaigns CouponCampaign[]
+  productCadences ProductCadence[]
+  notifications Notification[]
 }
 
 /// A User is a login account that belongs to one Business (shop owner / staff).
@@ -93,8 +95,15 @@ model PasswordResetToken {
 /// The phone number is REQUIRED and is the unique identifier within a Business.
 model Customer {
   id    String  @id @default(cuid())
-  phone String // required — this is how Yunta messages the client
+  phone String? // opcional — al capturarlo el cliente pasa a "contactable" (dar el número = opt-in)
   name  String? // optional
+
+  // Opt-in: se setea al capturar el teléfono (consentimiento por entregar el número al negocio).
+  optInAt DateTime?
+
+  // Última vez que el cliente NOS escribió (lo setea el webhook). Abre la ventana
+  // de servicio de 24h: dentro de ella los mensajes salen gratis (categoría SERVICE).
+  lastInboundAt DateTime?
 
   // Delivery location (captured from a location the client shares via WhatsApp)
   latitude  Float?
@@ -117,8 +126,10 @@ model Customer {
   sales     Sale[]
   reminders Reminder[]
   couponRecipients CouponRecipient[]
+  productCadences ProductCadence[]
+  notifications Notification[]
 
-  @@unique([businessId, phone]) // phone is unique per business (the customer ID)
+  @@unique([businessId, phone]) // phone único por negocio (Postgres permite varios NULL = clientes sin número)
   @@index([businessId])
   @@index([nextReminderAt]) // the cron queries customers due for a reminder
 }
@@ -139,6 +150,7 @@ model Product {
 
   // One Product has many Sales
   sales Sale[]
+  productCadences ProductCadence[]
 
   @@unique([businessId, name]) // no duplicate product names within a business
   @@index([businessId])
@@ -177,6 +189,9 @@ model Reminder {
   // Allowed values: SCHEDULED | SENT | FAILED | RESPONDED | SKIPPED
   status String @default("SCHEDULED")
 
+  // Intención del motor: RECORDATORIO | CROSS_SELL | FIDELIZACION | ONBOARDING | RECUPERACION
+  intent String?
+
   // WhatsApp pricing category: SERVICE | UTILITY | MARKETING | AUTHENTICATION
   whatsappCategory String @default("MARKETING")
 
@@ -200,6 +215,56 @@ model Reminder {
   @@index([businessId])
   @@index([status])
   @@index([scheduledFor])
+}
+
+/// Cadencia por (cliente × producto): un cliente compra gas y agua a ritmos
+/// distintos, así que la cadencia se aprende y agenda POR PRODUCTO (no por cliente).
+/// El cron consulta esta tabla por `nextReminderAt`. Ver [[yunta-motor-mensajes]].
+model ProductCadence {
+  id             String    @id @default(cuid())
+  avgCycleDays   Int? // intervalo promedio aprendido (días) para este producto
+  lastPurchaseAt DateTime?
+  nextReminderAt DateTime? // cuándo conviene el próximo mensaje de este producto
+  intent         String? // intención derivada para el próximo mensaje (cache opcional)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, productId]) // una cadencia por cliente y producto
+  @@index([businessId])
+  @@index([nextReminderAt]) // el cron busca cadencias por vencer
+}
+
+/// Notificación para el DUEÑO (campana del inicio). Hoy: WIN_BACK — un cliente
+/// fiel que se pasó de su ritmo y conviene rescatar con un descuento (el dueño
+/// decide; humano en el bucle). Ver [[yunta-motor-mensajes]].
+model Notification {
+  id     String @id @default(cuid())
+  type   String @default("WIN_BACK") // WIN_BACK (extensible)
+  status String @default("PENDING") // PENDING | ACTED | DISMISSED
+  title  String
+  body   String
+
+  createdAt DateTime  @default(now())
+  actedAt   DateTime?
+
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([status])
 }
 
 /// Una campaña de cupón/oferta: promo OPT-IN que el negocio arma y dirige a los

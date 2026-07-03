@@ -12,7 +12,7 @@ export type AvisoBucket = "por_avisar" | "proximos" | "sin_cadencia";
 export type AvisoDTO = {
   customerId: string;
   name: string | null;
-  phone: string;
+  phone: string | null; // opcional: cliente "dormido" sin número (por activar)
   productName: string | null;
   lastPurchaseAt: Date | null;
   cycleDays: number | null;

@@ -13,7 +13,7 @@ export const RECOMMENDED_TOP = 5;
 export type CouponClientDTO = {
   id: string;
   name: string | null;
-  phone: string;
+  phone: string | null; // clientes sin número no son contactables (no reciben cupón)
   salesCount: number;
   totalAmount: number; // suma de montos (S/), para ordenar por "más compra"
 };

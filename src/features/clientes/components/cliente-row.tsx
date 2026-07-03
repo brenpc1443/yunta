@@ -65,7 +65,7 @@ export function ClienteRow({ cliente }: { cliente: ClienteDTO }) {
             {cliente.name || "Sin nombre"}
           </p>
           <p className="truncate text-xs text-muted-foreground">
-            {cliente.phone}
+            {cliente.phone || "Sin número"}
             {ultima ? ` · compró ${ultima}` : " · sin compras"}
           </p>
         </div>
@@ -81,7 +81,9 @@ export function ClienteRow({ cliente }: { cliente: ClienteDTO }) {
               <DialogHeader>
                 <DialogTitle>Editar cliente</DialogTitle>
                 <DialogDescription>
-                  El número {cliente.phone} no cambia.
+                  {cliente.phone
+                    ? `El número ${cliente.phone} no cambia.`
+                    : "Edita el nombre. Su número lo agregas al registrar una venta."}
                 </DialogDescription>
               </DialogHeader>
 
@@ -119,7 +121,7 @@ export function ClienteRow({ cliente }: { cliente: ClienteDTO }) {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Eliminar ${cliente.name || cliente.phone}`}
+            aria-label={`Eliminar ${cliente.name || cliente.phone || "cliente"}`}
             disabled={deleting}
             onClick={onDelete}
             className="text-muted-foreground hover:text-destructive"
