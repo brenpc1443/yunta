@@ -26,6 +26,7 @@ import { clasificarSegmento } from "@/lib/segments";
 import { clasificarRitmo } from "@/lib/product-rhythm";
 import { elegirIntencion } from "@/lib/message-policy";
 import { nivelValor, type NivelValor } from "@/lib/monetary";
+import { getCategoryPolicy } from "@/lib/category-policy";
 import { sendAvisoParaCliente } from "@/features/aviso-config/api/send";
 
 export type CronSummary = {
@@ -80,7 +81,7 @@ export async function runReminderCron(
         lastPurchaseAt: true,
         customerId: true,
         productId: true,
-        product: { select: { defaultCycleDays: true } },
+        product: { select: { defaultCycleDays: true, category: true } },
         customer: { select: { name: true } },
       },
     });
@@ -120,13 +121,17 @@ export async function runReminderCron(
         pc.avgCycleDays,
         pc.product?.defaultCycleDays ?? null
       );
+      // Fase C: umbrales por categoría (gas ≠ agua). Si la categoría no define
+      // ritmo, se deriva de la cadencia (comportamiento actual).
+      const policy = getCategoryPolicy(pc.product?.category);
       const segmento = clasificarSegmento({
         numCompras,
         avgCycleDays: pc.avgCycleDays,
         lastPurchaseAt: pc.lastPurchaseAt,
         hoy,
+        riesgoFactor: policy.riesgoFactor,
       });
-      const ritmo = clasificarRitmo(cadencia);
+      const ritmo = policy.ritmo ?? clasificarRitmo(cadencia);
       const decision = elegirIntencion({ segmento, ritmo, vencido: true });
 
       // Win-back: no se envía solo; se crea una alerta para el dueño (campana) y

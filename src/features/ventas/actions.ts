@@ -11,6 +11,7 @@ import {
   resolveCycleDays,
 } from "@/lib/cadence";
 import { categoryAvgCycleDays } from "@/lib/category-prior";
+import { getCategoryPolicy } from "@/lib/category-policy";
 
 /**
  * Registra una venta. El cliente puede ser existente (customerId) o nuevo
@@ -120,10 +121,13 @@ export async function registrarVenta(input: CreateSaleInput) {
     // retroalimentar el prior sobre sí mismo; el pooled solo agenda el próximo aviso.
     const productCycle = resolveCycleDays(pooled, productDefaultCycleDays);
     const lastProductPurchaseAt = latestDate(productSaleDates) ?? saleDate;
+    // Fase C: anticipación por categoría (gas avisa antes que agua); si la
+    // categoría no la define, se usa el default del negocio.
+    const leadDays = getCategoryPolicy(productCategory).leadDays ?? business.reminderLeadDays;
     const productNext = computeNextReminderAt(
       lastProductPurchaseAt,
       productCycle,
-      business.reminderLeadDays
+      leadDays
     );
     await db.productCadence.upsert({
       where: { customerId_productId: { customerId, productId } },

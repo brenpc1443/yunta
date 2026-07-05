@@ -22,6 +22,8 @@ export interface DatosSegmento {
   avgCycleDays: number | null;
   lastPurchaseAt: Date | null;
   hoy: Date;
+  /** Factor de "en riesgo" por categoría (Fase C); default = RIESGO_FACTOR global. */
+  riesgoFactor?: number;
 }
 
 export function clasificarSegmento({
@@ -29,12 +31,13 @@ export function clasificarSegmento({
   avgCycleDays,
   lastPurchaseAt,
   hoy,
+  riesgoFactor = RIESGO_FACTOR,
 }: DatosSegmento): Segmento {
   // En riesgo: tiene un ritmo conocido (2+ compras) y se pasó de él sin volver.
   // En gas la ventana es corta (ya le compra a otro), por eso el factor es bajo.
   if (avgCycleDays != null && lastPurchaseAt != null) {
     const dias = diffInDays(lastPurchaseAt, hoy);
-    if (dias > avgCycleDays * RIESGO_FACTOR) return "EN_RIESGO";
+    if (dias > avgCycleDays * riesgoFactor) return "EN_RIESGO";
   }
   if (numCompras <= NUEVO_MAX_COMPRAS) return "NUEVO";
   return "FIEL";
