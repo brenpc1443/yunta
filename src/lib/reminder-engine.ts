@@ -25,6 +25,7 @@ import { addDays, diffInDays, resolveCycleDays, startOfDay } from "@/lib/cadence
 import { clasificarSegmento } from "@/lib/segments";
 import { clasificarRitmo } from "@/lib/product-rhythm";
 import { elegirIntencion } from "@/lib/message-policy";
+import { nivelValor, type NivelValor } from "@/lib/monetary";
 import { sendAvisoParaCliente } from "@/features/aviso-config/api/send";
 
 export type CronSummary = {
@@ -88,7 +89,26 @@ export async function runReminderCron(
     summary.businesses += 1;
     summary.due += dueCadences.length;
 
-    for (const pc of dueCadences) {
+    // M de RFM: valor monetario por cliente (suma de sus compras) en el negocio.
+    // Se usa para PRIORIZAR el envío (si hay tope, primero los que más compran) y
+    // para rankear los win-back. No cambia el segmento conductual.
+    const totales = await db.sale.groupBy({
+      by: ["customerId"],
+      _sum: { amount: true },
+    });
+    const totalPorCliente = new Map<string, number>(
+      totales.map((t) => [t.customerId, t._sum.amount ?? 0])
+    );
+    const cohorte = totales.map((t) => t._sum.amount ?? 0);
+    const valorDe = (customerId: string) => totalPorCliente.get(customerId) ?? 0;
+
+    // Prioridad por valor (desc). `sort` es estable → dentro del mismo valor
+    // conserva el orden por `nextReminderAt` asc (los más vencidos primero).
+    const priorizadas = [...dueCadences].sort(
+      (a, b) => valorDe(b.customerId) - valorDe(a.customerId)
+    );
+
+    for (const pc of priorizadas) {
       // Segmento POR PRODUCTO: se cuentan las compras de ESTE producto, no el
       // total del cliente. Un cliente que compra mucho gas pero probó el agua
       // una vez es NUEVO para el agua, no FIEL. La cadencia también es por
@@ -122,6 +142,7 @@ export async function runReminderCron(
             cadencia,
             lastPurchaseAt: pc.lastPurchaseAt,
             hoy,
+            nivel: nivelValor(valorDe(pc.customerId), cohorte),
           });
           await clearCadence(db, pc.id);
         }
@@ -182,6 +203,7 @@ async function crearNotificacionWinback(
     cadencia: number | null;
     lastPurchaseAt: Date | null;
     hoy: Date;
+    nivel: NivelValor;
   }
 ): Promise<void> {
   const yaExiste = await db.notification.findFirst({
@@ -194,13 +216,18 @@ async function crearNotificacionWinback(
   const dias = info.lastPurchaseAt ? diffInDays(info.lastPurchaseAt, info.hoy) : null;
   const ritmoTxt = info.cadencia ? `cada ~${info.cadencia} días` : "seguido";
   const diasTxt = dias != null ? ` y lleva ${dias} días sin pedir` : "";
+  // M de RFM: si es de los que más gastan, se lo decimos al dueño para que
+  // priorice rescatarlo (el título lo marca; el cuerpo lo explica).
+  const esTop = info.nivel === "ALTO";
+  const valorTxt = esTop ? " Es de tus clientes que más te compran." : "";
+  const tituloValor = esTop ? " (cliente top)" : "";
 
   await db.notification.create({
     data: {
       type: "WIN_BACK",
       status: "PENDING",
-      title: `${nombre} dejó de comprar como suele`,
-      body: `${nombre} suele comprar ${ritmoTxt}${diasTxt}. ¿Le ofreces un descuento para traerlo de vuelta?`,
+      title: `${nombre}${tituloValor} dejó de comprar como suele`,
+      body: `${nombre} suele comprar ${ritmoTxt}${diasTxt}.${valorTxt} ¿Le ofreces un descuento para traerlo de vuelta?`,
       businessId: info.businessId,
       customerId: info.customerId,
     },
