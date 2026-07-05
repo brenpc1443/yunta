@@ -135,6 +135,21 @@ export function pooledCycleDays(
   return Math.round(w * customerAvg + (1 - w) * categoryPrior);
 }
 
+/**
+ * Lead ajustado por REGULARIDAD (usa la desviación estándar de la cadencia): un
+ * cliente irregular (desviación alta) se avisa ANTES, porque su próxima compra es
+ * incierta y no conviene llegar tarde (en gas "gana quien llega primero"). Suma
+ * ~la mitad de la desviación al lead base, con tope de 10 días. Un cliente regular
+ * (desviación 0) no cambia. Ver [[yunta-motor-mejora-investigacion]].
+ */
+export function regularityLead(
+  baseLead: number,
+  stdDevDays: number | null | undefined
+): number {
+  if (!stdDevDays || stdDevDays <= 0) return baseLead;
+  return baseLead + Math.min(Math.round(stdDevDays / 2), 10);
+}
+
 /** Cadencia efectiva: el promedio aprendido del cliente o, si no hay, el default del producto. */
 export function resolveCycleDays(
   avgCycleDays: number | null | undefined,

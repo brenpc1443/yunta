@@ -18,12 +18,16 @@ export type CategoryPolicy = {
   riesgoFactor: number;
 };
 
-// Claves en minúsculas (igual que normalizeCategory). Gas: recompra lenta, ventana
-// de fuga CORTA (el cliente llama a otro) → intervenir temprano (factor bajo) y
-// avisar con más anticipación. Agua: muy frecuente, irregular → recordatorio es
-// ruido, más tolerante al retraso.
+// Claves en minúsculas (igual que normalizeCategory).
+// RECALIBRADO con el histórico de Cecigas (669 ventas, 5 jul 2026):
+//  - GAS: cadencia mediana 33 días (p25–p75: 20–47), muy REGULAR (desv≈0) →
+//    REORDER, lead 5 (avisar ~15% antes), riesgo 1.15 (fuga rápida: el cliente
+//    llama a varios y gana quien llega primero → marcar en riesgo pronto, ~38 d).
+//  - AGUA: mediana 23 días pero MUY dispersa (12–33) y con transcripción
+//    incompleta (faltan páginas) → se MANTIENE FRECUENTE con cautela; revisar
+//    cuando exista la ventana gratis de 24h para cross-sell.
 export const CATEGORY_POLICIES: Record<string, CategoryPolicy> = {
-  gas: { ritmo: "REORDER", leadDays: 4, riesgoFactor: 1.2 },
+  gas: { ritmo: "REORDER", leadDays: 5, riesgoFactor: 1.15 },
   agua: { ritmo: "FRECUENTE", leadDays: 1, riesgoFactor: 1.5 },
 };
 

@@ -9,6 +9,7 @@ import {
   computeNextReminderAt,
   latestDate,
   pooledCycleDays,
+  regularityLead,
   resolveCycleDays,
 } from "@/lib/cadence";
 import { categoryAvgCycleDays } from "@/lib/category-prior";
@@ -120,9 +121,11 @@ export async function registrarVenta(input: CreateSaleInput) {
     });
     const pooled = pooledCycleDays(stats.avgCycleDays, categoryPrior, stats.intervals);
     const lastCatPurchaseAt = latestDate(catSaleDates) ?? saleDate;
-    // Fase C: anticipación por categoría (gas avisa antes que agua).
-    const leadDays =
+    // Fase C: anticipación por categoría (gas avisa antes que agua) + ajuste por
+    // regularidad (cliente irregular = desviación alta → se avisa aún antes).
+    const baseLead =
       getCategoryPolicy(productCategory).leadDays ?? business.reminderLeadDays;
+    const leadDays = regularityLead(baseLead, stats.stdDevDays);
     const catNext = computeNextReminderAt(lastCatPurchaseAt, pooled, leadDays);
     // `avgCycleDays`/`cycleStdDev` guardan el ritmo RAW del cliente (no el pooled),
     // para no retroalimentar el prior sobre sí mismo; el pooled solo agenda.
