@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getCurrentBusiness, getTenantContext } from "@/features/negocio/api/business";
 import type { ActionResult } from "@/lib/action-result";
 import { saveUploadedImage } from "@/lib/upload-image";
+import { normalizeCategory } from "@/features/productos/categories";
 import {
   createProductInput,
   updateProductInput,
@@ -37,7 +38,7 @@ export async function createProduct(
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   }
-  const { name, price, defaultCycleDays, imageUrl } = parsed.data;
+  const { name, category, price, defaultCycleDays, imageUrl } = parsed.data;
 
   // Evita duplicados (businessId se inyecta solo).
   const exists = await db.product.findFirst({ where: { name } });
@@ -46,7 +47,14 @@ export async function createProduct(
   }
 
   await db.product.create({
-    data: { businessId: business.id, name, price, defaultCycleDays, imageUrl: imageUrl ?? null },
+    data: {
+      businessId: business.id,
+      name,
+      category: normalizeCategory(category),
+      price,
+      defaultCycleDays,
+      imageUrl: imageUrl ?? null,
+    },
   });
 
   refresh();
@@ -64,15 +72,16 @@ export async function updateProduct(
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   }
-  const { id, price, defaultCycleDays, imageUrl } = parsed.data;
+  const { id, category, price, defaultCycleDays, imageUrl } = parsed.data;
 
   // updateMany por el scope del tenant (no toca productos de otro negocio).
-  // imageUrl solo se toca si vino en el input (undefined = déjala como está).
+  // imageUrl/category solo se tocan si vinieron en el input (undefined = déjalos).
   await ctx.db.product.updateMany({
     where: { id },
     data: {
       price,
       defaultCycleDays,
+      ...(category !== undefined ? { category: normalizeCategory(category) } : {}),
       ...(imageUrl !== undefined ? { imageUrl } : {}),
     },
   });

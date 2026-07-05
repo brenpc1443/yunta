@@ -10,11 +10,15 @@ import { idSchema } from "@/lib/validation";
 export type ProductDTO = {
   id: string;
   name: string;
+  category: string | null; // tipo/categoría (ej. "gas") — agrupa el prior del motor
   price: number | null;
   defaultCycleDays: number | null; // cadencia base (días) para los avisos
   imageUrl: string | null; // imagen opcional del producto (para el aviso)
   createdAt: Date;
 };
+
+// Categoría/tipo del producto: texto opcional (se normaliza en el server), o null.
+const categorySchema = z.string().trim().max(30).nullable();
 
 // URL de la imagen en el storage (o null para "sin imagen").
 const imageUrlSchema = z.string().trim().min(1).nullable();
@@ -36,15 +40,17 @@ const cycleDaysSchema = z
 // Crear (usado en createProduct)
 export const createProductInput = z.object({
   name: z.string().trim().min(1, "Escribe el nombre del producto.").max(60),
+  category: categorySchema.optional(),
   price: priceSchema,
   defaultCycleDays: cycleDaysSchema,
   imageUrl: imageUrlSchema.optional(),
 });
 export type CreateProductInput = z.infer<typeof createProductInput>;
 
-// Editar precio, cadencia e imagen (update de los atributos editables).
+// Editar categoría, precio, cadencia e imagen (update de los atributos editables).
 export const updateProductInput = z.object({
   id: idSchema,
+  category: categorySchema.optional(),
   price: priceSchema,
   defaultCycleDays: cycleDaysSchema,
   imageUrl: imageUrlSchema.optional(),

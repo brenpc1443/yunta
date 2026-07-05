@@ -21,10 +21,13 @@ import { Button } from "@/components/ui/button";
 import { updateProduct, deleteProduct } from "@/features/productos/actions";
 import { parseMoney, parseDays } from "@/features/productos/parse";
 import { ProductImagePicker } from "@/features/productos/components/product-image-picker";
+import { CategoryInput } from "@/features/productos/components/category-input";
+import { displayCategory } from "@/features/productos/categories";
 import type { ProductDTO } from "@/features/productos/schema";
 
 export function ProductoRow({ product }: { product: ProductDTO }) {
   const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState("");
   const [price, setPrice] = useState("");
   const [cycle, setCycle] = useState("");
   const [image, setImage] = useState<string | null>(product.imageUrl);
@@ -34,15 +37,19 @@ export function ProductoRow({ product }: { product: ProductDTO }) {
   const [deleting, startDelete] = useTransition();
 
   const resumen = [
+    displayCategory(product.category),
     product.price != null ? `S/ ${product.price.toFixed(2)}` : "Sin precio",
     product.defaultCycleDays != null
       ? `cada ${product.defaultCycleDays} días`
       : "sin cadencia",
-  ].join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   // Al abrir el diálogo, precarga los valores actuales.
   function onOpenChange(next: boolean) {
     if (next) {
+      setCategory(product.category ?? "");
       setPrice(product.price?.toString() ?? "");
       setCycle(product.defaultCycleDays?.toString() ?? "");
       setImage(product.imageUrl);
@@ -62,6 +69,7 @@ export function ProductoRow({ product }: { product: ProductDTO }) {
     startSave(async () => {
       const res = await updateProduct({
         id: product.id,
+        category: category.trim() || null,
         price: p.value,
         defaultCycleDays: c.value,
         imageUrl: image,
@@ -131,6 +139,14 @@ export function ProductoRow({ product }: { product: ProductDTO }) {
                 }}
                 className="grid grid-cols-2 gap-3"
               >
+                <div className="col-span-2">
+                  <CategoryInput
+                    id={`category-${product.id}`}
+                    value={category}
+                    onChange={setCategory}
+                  />
+                </div>
+
                 <div className="space-y-1.5">
                   <Label htmlFor={`price-${product.id}`}>Precio (S/)</Label>
                   <Input

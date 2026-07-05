@@ -10,6 +10,7 @@ export async function getProducts(): Promise<ProductDTO[]> {
     select: {
       id: true,
       name: true,
+      category: true,
       price: true,
       defaultCycleDays: true,
       imageUrl: true,

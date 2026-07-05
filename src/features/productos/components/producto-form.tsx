@@ -10,11 +10,13 @@ import { Button } from "@/components/ui/button";
 import { createProduct } from "@/features/productos/actions";
 import { parseMoney, parseDays } from "@/features/productos/parse";
 import { ProductImagePicker } from "@/features/productos/components/product-image-picker";
+import { CategoryInput } from "@/features/productos/components/category-input";
 
 type Errors = { name?: string; price?: string; cycle?: string };
 
 export function ProductoForm() {
   const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
   const [price, setPrice] = useState("");
   const [cycle, setCycle] = useState("");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export function ProductoForm() {
     startTransition(async () => {
       const res = await createProduct({
         name: trimmedName,
+        category: category.trim() || null,
         price: p.value,
         defaultCycleDays: c.value,
         imageUrl,
@@ -54,6 +57,7 @@ export function ProductoForm() {
       if (res.ok) {
         toast.success("Producto agregado");
         setName("");
+        setCategory("");
         setPrice("");
         setCycle("");
         setImageUrl(null);
@@ -95,6 +99,8 @@ export function ProductoForm() {
               <p className="text-xs text-destructive">{errors.name}</p>
             )}
           </div>
+
+          <CategoryInput id="category" value={category} onChange={setCategory} />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
