@@ -7,8 +7,10 @@ import {
   computeAvgCycleDays,
   computeNextReminderAt,
   latestDate,
+  pooledCycleDays,
   resolveCycleDays,
 } from "@/lib/cadence";
+import { categoryAvgCycleDays } from "@/lib/category-prior";
 
 /**
  * Registra una venta. El cliente puede ser existente (customerId) o nuevo
@@ -74,14 +76,16 @@ export async function registrarVenta(input: CreateSaleInput) {
   // retro-fechada: al corregir un olvido o importar un histórico desordenado).
   const lastPurchaseAt = latestDate(saleDates) ?? saleDate;
 
-  // Default del producto recién vendido (si la venta lleva producto).
+  // Default y categoría del producto recién vendido (si la venta lleva producto).
   let productDefaultCycleDays: number | null = null;
+  let productCategory: string | null = null;
   if (productId) {
     const product = await db.product.findUnique({
       where: { id: productId },
-      select: { defaultCycleDays: true },
+      select: { defaultCycleDays: true, category: true },
     });
     productDefaultCycleDays = product?.defaultCycleDays ?? null;
+    productCategory = product?.category ?? null;
   }
 
   const cycleDays = resolveCycleDays(avgCycleDays, productDefaultCycleDays);
@@ -106,7 +110,15 @@ export async function registrarVenta(input: CreateSaleInput) {
     });
     const productSaleDates = productSales.map((s) => s.saleDate);
     const productAvg = computeAvgCycleDays(productSaleDates);
-    const productCycle = resolveCycleDays(productAvg, productDefaultCycleDays);
+    // Prior de categoría (arranque en frío): con pocas compras propias, la cadencia
+    // hereda el ritmo promedio de la categoría (ej. "gas") entre los OTROS clientes.
+    const categoryPrior = productCategory
+      ? await categoryAvgCycleDays(db, productCategory, { excludeCustomerId: customerId })
+      : null;
+    const pooled = pooledCycleDays(productAvg, categoryPrior, productSaleDates.length);
+    // `avgCycleDays` guarda el ritmo RAW del cliente (no el pooled), para no
+    // retroalimentar el prior sobre sí mismo; el pooled solo agenda el próximo aviso.
+    const productCycle = resolveCycleDays(pooled, productDefaultCycleDays);
     const lastProductPurchaseAt = latestDate(productSaleDates) ?? saleDate;
     const productNext = computeNextReminderAt(
       lastProductPurchaseAt,

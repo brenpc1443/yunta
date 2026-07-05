@@ -66,6 +66,30 @@ export function latestDate(dates: Date[]): Date | null {
   return dates.reduce((a, b) => (b.getTime() > a.getTime() ? b : a));
 }
 
+/**
+ * Mezcla (partial pooling) el promedio del CLIENTE con el "prior" de la CATEGORÍA
+ * según cuántas compras tiene el cliente: con pocas, pesa el prior de la categoría
+ * (resuelve el arranque en frío); con muchas, pesa su propio ritmo.
+ *
+ *   w = n / (n + k)      → n=0 ⇒ 100% categoría · n=k ⇒ 50/50 · n≫k ⇒ ~100% cliente
+ *   cadencia = w·cliente + (1−w)·categoría
+ *
+ * `k` es el suavizado (cuántas compras para "confiar" en el cliente). Devuelve null
+ * si no hay ninguna señal. Ver [[yunta-motor-mejora-investigacion]].
+ */
+export function pooledCycleDays(
+  customerAvg: number | null | undefined,
+  categoryPrior: number | null | undefined,
+  numPurchases: number,
+  k = 3
+): number | null {
+  if (customerAvg == null) return categoryPrior ?? null; // sin señal propia → prior
+  if (categoryPrior == null) return customerAvg; // sin prior → solo el cliente
+  const n = Math.max(0, numPurchases);
+  const w = n / (n + k);
+  return Math.round(w * customerAvg + (1 - w) * categoryPrior);
+}
+
 /** Cadencia efectiva: el promedio aprendido del cliente o, si no hay, el default del producto. */
 export function resolveCycleDays(
   avgCycleDays: number | null | undefined,
