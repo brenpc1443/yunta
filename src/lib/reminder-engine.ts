@@ -78,8 +78,9 @@ export async function runReminderCron(
         avgCycleDays: true,
         lastPurchaseAt: true,
         customerId: true,
+        productId: true,
         product: { select: { defaultCycleDays: true } },
-        customer: { select: { name: true, _count: { select: { sales: true } } } },
+        customer: { select: { name: true } },
       },
     });
     if (dueCadences.length === 0) continue;
@@ -88,7 +89,13 @@ export async function runReminderCron(
     summary.due += dueCadences.length;
 
     for (const pc of dueCadences) {
-      const numCompras = pc.customer._count.sales;
+      // Segmento POR PRODUCTO: se cuentan las compras de ESTE producto, no el
+      // total del cliente. Un cliente que compra mucho gas pero probó el agua
+      // una vez es NUEVO para el agua, no FIEL. La cadencia también es por
+      // producto, así que el segmento debe usar la misma granularidad.
+      const numCompras = await db.sale.count({
+        where: { customerId: pc.customerId, productId: pc.productId },
+      });
       const cadencia = resolveCycleDays(
         pc.avgCycleDays,
         pc.product?.defaultCycleDays ?? null

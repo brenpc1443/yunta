@@ -6,6 +6,7 @@ import { createSaleInput, type CreateSaleInput } from "@/features/ventas/schema"
 import {
   computeAvgCycleDays,
   computeNextReminderAt,
+  latestDate,
   resolveCycleDays,
 } from "@/lib/cadence";
 
@@ -67,7 +68,11 @@ export async function registrarVenta(input: CreateSaleInput) {
     where: { customerId },
     select: { saleDate: true },
   });
-  const avgCycleDays = computeAvgCycleDays(sales.map((s) => s.saleDate));
+  const saleDates = sales.map((s) => s.saleDate);
+  const avgCycleDays = computeAvgCycleDays(saleDates);
+  // Anclar a la ÚLTIMA compra real (no a la venta recién ingresada, que puede ser
+  // retro-fechada: al corregir un olvido o importar un histórico desordenado).
+  const lastPurchaseAt = latestDate(saleDates) ?? saleDate;
 
   // Default del producto recién vendido (si la venta lleva producto).
   let productDefaultCycleDays: number | null = null;
@@ -81,14 +86,14 @@ export async function registrarVenta(input: CreateSaleInput) {
 
   const cycleDays = resolveCycleDays(avgCycleDays, productDefaultCycleDays);
   const nextReminderAt = computeNextReminderAt(
-    saleDate,
+    lastPurchaseAt,
     cycleDays,
     business.reminderLeadDays
   );
 
   await db.customer.update({
     where: { id: customerId },
-    data: { lastPurchaseAt: saleDate, avgCycleDays, nextReminderAt },
+    data: { lastPurchaseAt, avgCycleDays, nextReminderAt },
   });
 
   // --- Cadencia POR PRODUCTO (motor de mensajes) ---
@@ -99,10 +104,12 @@ export async function registrarVenta(input: CreateSaleInput) {
       where: { customerId, productId },
       select: { saleDate: true },
     });
-    const productAvg = computeAvgCycleDays(productSales.map((s) => s.saleDate));
+    const productSaleDates = productSales.map((s) => s.saleDate);
+    const productAvg = computeAvgCycleDays(productSaleDates);
     const productCycle = resolveCycleDays(productAvg, productDefaultCycleDays);
+    const lastProductPurchaseAt = latestDate(productSaleDates) ?? saleDate;
     const productNext = computeNextReminderAt(
-      saleDate,
+      lastProductPurchaseAt,
       productCycle,
       business.reminderLeadDays
     );
@@ -110,7 +117,7 @@ export async function registrarVenta(input: CreateSaleInput) {
       where: { customerId_productId: { customerId, productId } },
       update: {
         avgCycleDays: productAvg,
-        lastPurchaseAt: saleDate,
+        lastPurchaseAt: lastProductPurchaseAt,
         nextReminderAt: productNext,
       },
       create: {
@@ -118,7 +125,7 @@ export async function registrarVenta(input: CreateSaleInput) {
         customerId,
         productId,
         avgCycleDays: productAvg,
-        lastPurchaseAt: saleDate,
+        lastPurchaseAt: lastProductPurchaseAt,
         nextReminderAt: productNext,
       },
     });

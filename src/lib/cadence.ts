@@ -58,6 +58,14 @@ export function computeAvgCycleDays(saleDates: Date[]): number | null {
   return Math.round(avg);
 }
 
+/** La fecha más reciente de una lista (o null si está vacía). Para anclar la
+ * cadencia a la ÚLTIMA compra real, no a la venta recién ingresada (que puede ser
+ * retro-fechada, p. ej. al importar un histórico). */
+export function latestDate(dates: Date[]): Date | null {
+  if (dates.length === 0) return null;
+  return dates.reduce((a, b) => (b.getTime() > a.getTime() ? b : a));
+}
+
 /** Cadencia efectiva: el promedio aprendido del cliente o, si no hay, el default del producto. */
 export function resolveCycleDays(
   avgCycleDays: number | null | undefined,
