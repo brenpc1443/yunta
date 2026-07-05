@@ -188,7 +188,11 @@ export async function sendAvisoParaCliente(
       id: true,
       phone: true,
       name: true,
+      // Producto representativo del mensaje: la última marca que el cliente llevó
+      // DE LA CATEGORÍA que disparó el aviso (gas→su último gas, agua→su última
+      // agua). Sin categoría, la última compra cualquiera.
       sales: {
+        where: opts.category ? { product: { category: opts.category } } : {},
         orderBy: { saleDate: "desc" },
         take: 1,
         select: { product: { select: { name: true, price: true, imageUrl: true } } },

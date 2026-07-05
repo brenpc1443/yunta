@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getTenantContext } from "@/features/negocio/api/business";
 import { createSaleInput, type CreateSaleInput } from "@/features/ventas/schema";
 import {
+  cadenceStats,
   computeAvgCycleDays,
   computeNextReminderAt,
   latestDate,
@@ -101,48 +102,46 @@ export async function registrarVenta(input: CreateSaleInput) {
     data: { lastPurchaseAt, avgCycleDays, nextReminderAt },
   });
 
-  // --- Cadencia POR PRODUCTO (motor de mensajes) ---
-  // Gas y agua tienen ritmos distintos para el MISMO cliente, así que además de
-  // la cadencia del cliente aprendemos y agendamos una por (cliente × producto).
-  if (productId) {
-    const productSales = await db.sale.findMany({
-      where: { customerId, productId },
+  // --- Cadencia POR CATEGORÍA (motor de mensajes) ---
+  // La marca es intercambiable: el cliente pide "gas" aunque cambie de Solgas a
+  // Primax. Así que la cadencia se aprende y agenda por CATEGORÍA, juntando TODAS
+  // sus compras de esa categoría (todas las marcas suman). Guarda media + desviación.
+  if (productId && productCategory) {
+    const catSales = await db.sale.findMany({
+      where: { customerId, product: { category: productCategory } },
       select: { saleDate: true },
     });
-    const productSaleDates = productSales.map((s) => s.saleDate);
-    const productAvg = computeAvgCycleDays(productSaleDates);
+    const catSaleDates = catSales.map((s) => s.saleDate);
+    const stats = cadenceStats(catSaleDates);
     // Prior de categoría (arranque en frío): con pocas compras propias, la cadencia
-    // hereda el ritmo promedio de la categoría (ej. "gas") entre los OTROS clientes.
-    const categoryPrior = productCategory
-      ? await categoryAvgCycleDays(db, productCategory, { excludeCustomerId: customerId })
-      : null;
-    const pooled = pooledCycleDays(productAvg, categoryPrior, productSaleDates.length);
-    // `avgCycleDays` guarda el ritmo RAW del cliente (no el pooled), para no
-    // retroalimentar el prior sobre sí mismo; el pooled solo agenda el próximo aviso.
-    const productCycle = resolveCycleDays(pooled, productDefaultCycleDays);
-    const lastProductPurchaseAt = latestDate(productSaleDates) ?? saleDate;
-    // Fase C: anticipación por categoría (gas avisa antes que agua); si la
-    // categoría no la define, se usa el default del negocio.
-    const leadDays = getCategoryPolicy(productCategory).leadDays ?? business.reminderLeadDays;
-    const productNext = computeNextReminderAt(
-      lastProductPurchaseAt,
-      productCycle,
-      leadDays
-    );
-    await db.productCadence.upsert({
-      where: { customerId_productId: { customerId, productId } },
+    // hereda el ritmo promedio de la categoría entre los OTROS clientes.
+    const categoryPrior = await categoryAvgCycleDays(db, productCategory, {
+      excludeCustomerId: customerId,
+    });
+    const pooled = pooledCycleDays(stats.avgCycleDays, categoryPrior, stats.intervals);
+    const lastCatPurchaseAt = latestDate(catSaleDates) ?? saleDate;
+    // Fase C: anticipación por categoría (gas avisa antes que agua).
+    const leadDays =
+      getCategoryPolicy(productCategory).leadDays ?? business.reminderLeadDays;
+    const catNext = computeNextReminderAt(lastCatPurchaseAt, pooled, leadDays);
+    // `avgCycleDays`/`cycleStdDev` guardan el ritmo RAW del cliente (no el pooled),
+    // para no retroalimentar el prior sobre sí mismo; el pooled solo agenda.
+    await db.categoryCadence.upsert({
+      where: { customerId_category: { customerId, category: productCategory } },
       update: {
-        avgCycleDays: productAvg,
-        lastPurchaseAt: lastProductPurchaseAt,
-        nextReminderAt: productNext,
+        avgCycleDays: stats.avgCycleDays,
+        cycleStdDev: stats.stdDevDays,
+        lastPurchaseAt: lastCatPurchaseAt,
+        nextReminderAt: catNext,
       },
       create: {
         businessId: business.id,
         customerId,
-        productId,
-        avgCycleDays: productAvg,
-        lastPurchaseAt: lastProductPurchaseAt,
-        nextReminderAt: productNext,
+        category: productCategory,
+        avgCycleDays: stats.avgCycleDays,
+        cycleStdDev: stats.stdDevDays,
+        lastPurchaseAt: lastCatPurchaseAt,
+        nextReminderAt: catNext,
       },
     });
   }

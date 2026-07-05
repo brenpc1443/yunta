@@ -58,6 +58,51 @@ export function computeAvgCycleDays(saleDates: Date[]): number | null {
   return Math.round(avg);
 }
 
+export type CadenceStats = {
+  avgCycleDays: number | null; // intervalo promedio (días), o null si <2 compras
+  stdDevDays: number | null; // desviación estándar del intervalo = regularidad
+  intervals: number; // nº de intervalos usados (tras excluir huecos)
+};
+
+/**
+ * Estadística de cadencia a partir de fechas de compra: media Y desviación
+ * estándar del intervalo entre compras consecutivas. La desviación mide la
+ * REGULARIDAD del cliente (baja = predecible; alta = irregular) — insumo para la
+ * confianza del motor. Ver [[yunta-motor-mejora-investigacion]].
+ *
+ * EXCLUYE huecos: cuando el histórico tiene páginas sin transcribir, aparece un
+ * intervalo enorme y falso (ej. abril→junio saltando mayo). Se descarta todo
+ * intervalo mayor a `max(60, 2.5×mediana)` para no inflar media ni desviación.
+ */
+export function cadenceStats(saleDates: Date[]): CadenceStats {
+  const dayMs = [
+    ...new Set(saleDates.map((d) => startOfDay(d).getTime())),
+  ].sort((a, b) => a - b);
+  if (dayMs.length < 2) return { avgCycleDays: null, stdDevDays: null, intervals: 0 };
+
+  const gaps: number[] = [];
+  for (let i = 1; i < dayMs.length; i++) {
+    const g = Math.round((dayMs[i] - dayMs[i - 1]) / MS_PER_DAY);
+    if (g > 0) gaps.push(g);
+  }
+  if (gaps.length === 0) return { avgCycleDays: null, stdDevDays: null, intervals: 0 };
+
+  // Descartar huecos (páginas faltantes): intervalos anómalamente grandes.
+  const sorted = [...gaps].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const limite = Math.max(60, median * 2.5);
+  const limpio = gaps.filter((g) => g <= limite);
+  const usar = limpio.length > 0 ? limpio : gaps;
+
+  const mean = usar.reduce((s, g) => s + g, 0) / usar.length;
+  const variance = usar.reduce((s, g) => s + (g - mean) ** 2, 0) / usar.length;
+  return {
+    avgCycleDays: Math.round(mean),
+    stdDevDays: Math.round(Math.sqrt(variance)),
+    intervals: usar.length,
+  };
+}
+
 /** La fecha más reciente de una lista (o null si está vacía). Para anclar la
  * cadencia a la ÚLTIMA compra real, no a la venta recién ingresada (que puede ser
  * retro-fechada, p. ej. al importar un histórico). */

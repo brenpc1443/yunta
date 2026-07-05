@@ -21,7 +21,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { tenantDb, type TenantDb } from "@/lib/tenant-db";
-import { addDays, diffInDays, resolveCycleDays, startOfDay } from "@/lib/cadence";
+import { addDays, diffInDays, startOfDay } from "@/lib/cadence";
 import { clasificarSegmento } from "@/lib/segments";
 import { clasificarRitmo } from "@/lib/product-rhythm";
 import { elegirIntencion } from "@/lib/message-policy";
@@ -72,7 +72,7 @@ export async function runReminderCron(
   for (const business of businesses) {
     const db = tenantDb(business.id);
 
-    const dueCadences = await db.productCadence.findMany({
+    const dueCadences = await db.categoryCadence.findMany({
       where: { nextReminderAt: { lt: endOfToday } },
       orderBy: { nextReminderAt: "asc" },
       select: {
@@ -80,8 +80,7 @@ export async function runReminderCron(
         avgCycleDays: true,
         lastPurchaseAt: true,
         customerId: true,
-        productId: true,
-        product: { select: { defaultCycleDays: true, category: true } },
+        category: true,
         customer: { select: { name: true } },
       },
     });
@@ -110,20 +109,16 @@ export async function runReminderCron(
     );
 
     for (const pc of priorizadas) {
-      // Segmento POR PRODUCTO: se cuentan las compras de ESTE producto, no el
-      // total del cliente. Un cliente que compra mucho gas pero probó el agua
-      // una vez es NUEVO para el agua, no FIEL. La cadencia también es por
-      // producto, así que el segmento debe usar la misma granularidad.
+      // Segmento POR CATEGORÍA: se cuentan las compras del cliente en ESTA
+      // categoría (todas las marcas de gas suman), no el total. Un cliente que
+      // compra mucho gas pero probó el agua una vez es NUEVO para el agua.
       const numCompras = await db.sale.count({
-        where: { customerId: pc.customerId, productId: pc.productId },
+        where: { customerId: pc.customerId, product: { category: pc.category } },
       });
-      const cadencia = resolveCycleDays(
-        pc.avgCycleDays,
-        pc.product?.defaultCycleDays ?? null
-      );
+      const cadencia = pc.avgCycleDays;
       // Fase C: umbrales por categoría (gas ≠ agua). Si la categoría no define
-      // ritmo, se deriva de la cadencia (comportamiento actual).
-      const policy = getCategoryPolicy(pc.product?.category);
+      // ritmo, se deriva de la cadencia.
+      const policy = getCategoryPolicy(pc.category);
       const segmento = clasificarSegmento({
         numCompras,
         avgCycleDays: pc.avgCycleDays,
@@ -172,6 +167,7 @@ export async function runReminderCron(
       const res = await sendAvisoParaCliente({ business, db }, pc.customerId, {
         dryRun,
         intent: decision.intencion,
+        category: pc.category,
       });
       if (!res.ok) {
         summary.skipped += 1;
@@ -186,9 +182,9 @@ export async function runReminderCron(
   return summary;
 }
 
-/** Saca esta cadencia de producto de la cola (un empujón por ciclo). Se re-agenda al comprar. */
+/** Saca esta cadencia de categoría de la cola (un empujón por ciclo). Se re-agenda al comprar. */
 async function clearCadence(db: TenantDb, cadenceId: string): Promise<void> {
-  await db.productCadence.update({
+  await db.categoryCadence.update({
     where: { id: cadenceId },
     data: { nextReminderAt: null },
   });

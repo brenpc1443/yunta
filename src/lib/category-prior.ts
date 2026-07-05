@@ -23,10 +23,10 @@ export async function categoryAvgCycleDays(
   category: string,
   opts: { excludeCustomerId?: string } = {}
 ): Promise<number | null> {
-  const rows = await db.productCadence.findMany({
+  const rows = await db.categoryCadence.findMany({
     where: {
       avgCycleDays: { not: null },
-      product: { category },
+      category,
       ...(opts.excludeCustomerId
         ? { customerId: { not: opts.excludeCustomerId } }
         : {}),

@@ -53,6 +53,7 @@ model Business {
   avisoConfig AvisoConfig?
   couponCampaigns CouponCampaign[]
   productCadences ProductCadence[]
+  categoryCadences CategoryCadence[]
   notifications Notification[]
 }
 
@@ -127,6 +128,7 @@ model Customer {
   reminders Reminder[]
   couponRecipients CouponRecipient[]
   productCadences ProductCadence[]
+  categoryCadences CategoryCadence[]
   notifications Notification[]
 
   @@unique([businessId, phone]) // phone único por negocio (Postgres permite varios NULL = clientes sin número)
@@ -244,6 +246,33 @@ model ProductCadence {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([customerId, productId]) // una cadencia por cliente y producto
+  @@index([businessId])
+  @@index([nextReminderAt]) // el cron busca cadencias por vencer
+}
+
+/// Cadencia por (cliente × CATEGORÍA). Es el modelo vigente del motor: la marca
+/// es intercambiable (el cliente pide "gas" aunque cambie de Solgas a Primax),
+/// así que la cadencia se aprende y agenda POR CATEGORÍA, no por producto. El cron
+/// consulta esta tabla por `nextReminderAt`. Ver [[yunta-motor-mejora-investigacion]].
+model CategoryCadence {
+  id             String    @id @default(cuid())
+  category       String // "gas", "agua", ...
+  avgCycleDays   Int? // intervalo promedio aprendido (días)
+  cycleStdDev    Int? // desviación estándar del intervalo = regularidad del cliente
+  lastPurchaseAt DateTime?
+  nextReminderAt DateTime? // cuándo conviene el próximo mensaje de esta categoría
+  intent         String? // intención derivada (cache opcional)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, category]) // una cadencia por cliente y categoría
   @@index([businessId])
   @@index([nextReminderAt]) // el cron busca cadencias por vencer
 }
