@@ -88,9 +88,17 @@ export function CampaignBuilder({
         budgetCap: budgetNum && !Number.isNaN(budgetNum) ? budgetNum : undefined,
       });
       if (res.ok) {
-        toast.success(
-          scheduleMode === "date" ? "Campaña programada" : "Campaña enviada"
-        );
+        if (scheduleMode === "date") {
+          toast.success("Campaña programada");
+        } else {
+          const sent = res.sent ?? count;
+          toast.success(`Campaña enviada a ${sent} ${sent === 1 ? "cliente" : "clientes"}`);
+          if (res.failed) {
+            toast.warning(
+              `${res.failed} no se ${res.failed === 1 ? "pudo" : "pudieron"} enviar`
+            );
+          }
+        }
         setDetail("");
         setCode("");
         setExpiresAt("");
@@ -152,7 +160,7 @@ export function CampaignBuilder({
           <p className="mb-1.5 text-xs text-muted-foreground">Así le llegará al cliente</p>
           <WaChat>
             <WaBubble sender={negocio}>
-              Hola Rosa 👋 De parte de {negocio}: {detail.trim() || "tu beneficio"}. Muestra este
+              Hola Rosa, de parte de {negocio}: {detail.trim() || "tu beneficio"}. Muestra este
               código al pedir.
               <WaCoupon code={code.trim() || "GAS10"} />
             </WaBubble>

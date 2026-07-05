@@ -14,8 +14,12 @@ function fecha(d: Date): string {
   });
 }
 
-function estadoLabel(c: CampaignDTO): { text: string; variant: "secondary" | "default" } {
+function estadoLabel(
+  c: CampaignDTO
+): { text: string; variant: "secondary" | "default" | "destructive" } {
   if (c.status === "SCHEDULED") return { text: "Programada", variant: "secondary" };
+  if (c.status === "FAILED") return { text: "No enviada", variant: "destructive" };
+  if (c.status === "SENDING") return { text: "Enviando", variant: "secondary" };
   return { text: "Enviada", variant: "default" };
 }
 
